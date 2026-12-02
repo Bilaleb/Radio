@@ -20,30 +20,39 @@ const TWO_M_LOGO = 'https://upload.wikimedia.org/wikipedia/commons/2/29/2M_TV_lo
  * headers. Our Cloudflare Pages Function proxy (/api/proxy) adds these
  * headers automatically, enabling CORS access from our domain.
  *
- * The channel URLs point to /api/proxy?url=... which the proxy function
- * forwards to the upstream with the correct headers and CORS responses.
+ * IMPORTANT: ALWAN SPORT 1 uses a direct giatvcdn.com URL which works
+ * without any proxy (returns HTTP 200 without Origin header required).
+ * Other channels go through /api/proxy?url=... which our proxy function
+ * forwards to upstream with the correct Origin/Referer headers and CORS.
  *
- * Verified: with the proxy, the still-mouse AVA SPORT channel returns 200
- * with CORS headers. Other channels may vary - the proxy ensures the
- * Origin/Referer headers are sent, which the upstream proxies expect.
+ * Verified working through proxy:
+ *   - AVA SPORT via still-mouse proxy (200 with CORS headers)
+ *
+ * Channels whose upstream workers are unreliable or down:
+ *   - ALWAN SPORT 1–8 via various proxy workers (may return 403/404)
+ *   - NRT SPORT via rooter.gg
+ *   - ld sport chaker, other giatvcdn direct URLs
  */
 const ALWAN_SPORT_LOGO = 'https://i.postimg.cc/2S324ZJM/photo-2026-11-25-16-50-49.jpg';
 
 /**
  * Alwan Sport channels from alwanlive.stream — curated HLS feeds.
- * URLs use /api/proxy?url=... which goes through our Cloudflare proxy
- * that adds Origin: https://alwanlive.stream and Referer: https://alwanlive.stream/
- * headers, enabling CORS access from our domain.
+ * ALWAN SPORT 1 uses a direct giatvcdn.com URL (no proxy needed).
+ * Other channels use /api/proxy?url=... which goes through our Cloudflare
+ * proxy that adds Origin: https://alwanlive.stream and Referer:
+ * https://alwanlive.stream/ headers, enabling CORS access from our domain.
  */
 export const alwanChannels: TvChannel[] = [
+  // ALWAN SPORT 1: direct giatvcdn.com URL (verified 200, no proxy needed)
   {
     id: 'alwan-1',
     name: 'ALWAN SPORT 1',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://tessss.yusf-dara1000.workers.dev/bein1.m3u8',
+    url: 'https://183.giatvcdn.com/giatv/giatv-yusfstorea2/yusfstorea2/chunks.m3u8',
     secure: true,
   },
+  // Other channels: go through Cloudflare proxy
   {
     id: 'alwan-2',
     name: 'ALWAN SPORT 2',
