@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isBlockedChannel } from './channels';
 import { fetchMoroccoRadio } from './radio';
 import { fetchTvChannels } from './tv';
 import type { RadioStation, TvChannel } from './types';
@@ -51,7 +52,8 @@ const RADIO_ERROR = 'Could not reach the radio directory. Check your connection 
 
 export function useTvChannels() {
   const { items, loading, error, reload } = useRemoteList<TvChannel>('tv', fetchTvChannels, TV_ERROR);
-  return { channels: items, loading, error, reload };
+  // Old cached lists can still hold removed channels, so filter on read too.
+  return { channels: items.filter((channel) => !isBlockedChannel(channel)), loading, error, reload };
 }
 
 export function useRadioStations() {
