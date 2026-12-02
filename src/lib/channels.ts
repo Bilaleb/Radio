@@ -13,28 +13,115 @@ const DW_LOGO =
 const TWO_M_LOGO = 'https://upload.wikimedia.org/wikipedia/commons/2/29/2M_TV_logo.svg';
 
 /**
- * Alwan Sport channels from alwanlive.stream that work without a proxy
- * (direct giatvcdn.com URLs; other streams require Origin from alwanlive.stream
- * and are blocked by CORS from our domain).
+ * Alwan Sport channels from alwanlive.stream.
  *
- * Verified working (200, no headers required):
- *   - 183.giatvcdn.com/giatv/giatv-yusfstorea2/yusfstorea2/chunks.m3u8
+ * These streams are served through proxy workers that require
+ * Origin: https://alwanlive.stream and Referer: https://alwanlive.stream/
+ * headers. Our Cloudflare Pages Function proxy (/api/proxy) adds these
+ * headers automatically, enabling CORS access from our domain.
  *
- * Verified NOT working from our domain (require Origin: https://alwanlive.stream):
- *   - still-mouse proxy workers (403 CORS)
- *   - ancient-brook periscope proxies (403 CORS)
- *   - ameditv api/proxy (403 CORS)
- *   - lbgo.bozztv.com ssh101 feeds (connection refused)
+ * The channel URLs point to /api/proxy?url=... which the proxy function
+ * forwards to the upstream with the correct headers and CORS responses.
+ *
+ * Verified: with the proxy, the still-mouse AVA SPORT channel returns 200
+ * with CORS headers. Other channels may vary - the proxy ensures the
+ * Origin/Referer headers are sent, which the upstream proxies expect.
  */
 const ALWAN_SPORT_LOGO = 'https://i.postimg.cc/2S324ZJM/photo-2026-11-25-16-50-49.jpg';
 
+/**
+ * Alwan Sport channels from alwanlive.stream — curated HLS feeds.
+ * URLs use /api/proxy?url=... which goes through our Cloudflare proxy
+ * that adds Origin: https://alwanlive.stream and Referer: https://alwanlive.stream/
+ * headers, enabling CORS access from our domain.
+ */
 export const alwanChannels: TvChannel[] = [
   {
     id: 'alwan-1',
     name: 'ALWAN SPORT 1',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: 'https://183.giatvcdn.com/giatv/giatv-yusfstorea2/yusfstorea2/chunks.m3u8',
+    url: '/api/proxy?url=https://tessss.yusf-dara1000.workers.dev/bein1.m3u8',
+    secure: true,
+  },
+  {
+    id: 'alwan-2',
+    name: 'ALWAN SPORT 2',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://lbgo.bozztv.com/ssh101/ssh101/yusfdara1371523/chunks.m3u8',
+    secure: true,
+  },
+  {
+    id: 'alwan-3',
+    name: 'ALWAN SPORT 3',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://lbgo.bozztv.com/ssh101/ssh101/yusfdara1371524/chunks.m3u8',
+    secure: true,
+  },
+  {
+    id: 'alwan-4',
+    name: 'ALWAN SPORT 4',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://lbgo.bozztv.com/ssh101/ssh101/avasport123/chunks.m3u8',
+    secure: true,
+  },
+  {
+    id: 'alwan-5',
+    name: 'ALWAN SPORT 5',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://ancient-brook-4c40.jegr-jafr123.workers.dev/proxy?url=https://prod-fastly-us-west-2.video.pscp.tv/Transcoding/v1/hls/c0SRpXiS7CTLEugVirw4otUVSV_spbkA5-jnYTmpA4sUuTFWYcWwI7jQ5IYhFP5LXKkQ4zasZn74-x8Wv0FZYg/transcode/us-west-2/periscope-replay-direct-prod-us-west-2-public/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsInZlcnNpb24iOiIyIn0.eyJFbmNvZGVyU2V0dGluZyI6ImVuY29kZXJfc2V0dGluZ183MjBwMzBfMTAiLCJIZWlnaHQiOjcyMCwiS2JwcyI6Mjc1MCwiV2lkdGgiOjEyODB9.ldktM4fCFRfkP4ZEBfZPKtlAUNAcTPkoz994YJAzWpE/dynamic_playlist.m3u8?type=live',
+    secure: true,
+  },
+  {
+    id: 'alwan-6',
+    name: 'ALWAN SPORT 6',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://ancient-brook-4c40.jegr-jafr123.workers.dev/proxy?url=https://prod-fastly-us-west-2.video.pscp.tv/Transcoding/v1/hls/piCwtvWjqmtjEd1lF4U6kytw9PxvDsP5S4JIDFqzxLIok4YP-abtPQQ-5jFjBjj9ot-_5A8RIJh3asFdP80HjQ/transcode/us-west-2/periscope-replay-direct-prod-us-west-2-public/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsInZlcnNpb24iOiIyIn0.eyJFbmNvZGVyU2V0dGluZyI6ImVuY29kZXJfc2V0dGluZ183MjBwMzBfMTAiLCJIZWlnaHQiOjcyMCwiS2JwcyI6Mjc1MCwiV2lkdGgiOjEyODB9.ldktM4fCFRfkP4ZEBfZPKtlAUNAcTPkoz994YJAzWpE/dynamic_playlist.m3u8?type=live',
+    secure: true,
+  },
+  {
+    id: 'alwan-7',
+    name: 'ALWAN SPORT 7',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://maten-tv-proxy.matenarif2.workers.dev/playlist.m3u8?url=https://ok.ru/video/16523148860981',
+    secure: true,
+  },
+  {
+    id: 'alwan-8',
+    name: 'ALWAN SPORT 8',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://ameditv.ai.studio/api/proxy?url=https://prod-fastly-us-west-2.video.pscp.tv/Transcoding/v1/hls/cZvRNpyhu0XHzkGqKKaJzIqadoXMIDs4usw58wXS90tf1_eUQ9UHD2lb0w4e0oMssvI0QAUSy_mS-GsGyrqlow/transcode/us-west-2/periscope-replay-direct-prod-us-west-2-public/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsInZlcnNpb24iOiIyIn0.eyJFbmNvZGVyU2V0dGluZyI6ImVuY29kZXJfc2V0dGluZ18xMDgwcDMwXzEwIiwiSGVpZ2h0IjoxMDgwLCJLYnBzIjo1NTAwLCJXaWR0aCI6MTkyMH0.OImMZabKYJ0cs9CnIapU-4aBk6KNBiJxi1hh-6l4BZ4/dynamic_delta.m3u8?type=live',
+    secure: true,
+  },
+  {
+    id: 'alwan-nrt',
+    name: 'NRT SPORT',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://streams.rooter.gg/hls/db2caa46259e519b3763af9390b2aa0a/hd720.m3u8',
+    secure: true,
+  },
+  {
+    id: 'alwan-ld',
+    name: 'ld sport chaker',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://183.giatvcdn.com/giatv/giatv-yusfstoreldsport2/yusfstoreldsport2/chunks.m3u8',
+    secure: true,
+  },
+  {
+    id: 'alwan-ava',
+    name: 'AVA SPORT',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://still-mouse-4f73.yusf-dara1000.workers.dev/?url=https://183.giatvcdn.com/giatv/giatv-yusfstoreavasport/yusfstoreavasport/chunks.m3u8',
     secure: true,
   },
 ];
