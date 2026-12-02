@@ -1,4 +1,4 @@
-import { extraChannels, isBlockedChannel } from './channels';
+import { extraChannels, alwanChannels, isBlockedChannel } from './channels';
 import { snrtChannels } from './snrt';
 import type { TvChannel } from './types';
 
@@ -107,7 +107,7 @@ export async function fetchTvChannels(): Promise<TvChannel[]> {
   // The community playlist is a bonus: SNRT channels are built in, so a
   // playlist outage should not empty the TV tab.
   const playlist = await fetchPlaylist().catch(() => [] as TvChannel[]);
-  return dedupe([...snrtChannels, ...extraChannels, ...playlist]).filter(
+  return dedupe([...snrtChannels, ...extraChannels, ...alwanChannels, ...playlist]).filter(
     (channel) => !isBlockedChannel(channel),
   );
 }
