@@ -26,21 +26,27 @@ const TWO_M_LOGO = 'https://upload.wikimedia.org/wikipedia/commons/2/29/2M_TV_lo
  * forwards to upstream with the correct Origin/Referer headers and CORS.
  *
  * Verified working through proxy:
- *   - AVA SPORT via still-mouse proxy (200 with CORS headers)
+ *   - AVA SPORT via still-mouse-4f73 proxy (200 with CORS headers) ✅
+ *   - Several AVA SPORT test variants via still-mouse proxy ✅
+ *   - Iraqia Sport HD via still-mouse-4f73 proxy (200) ✅
  *
  * Channels whose upstream workers are unreliable or down:
- *   - ALWAN SPORT 1–8 via various proxy workers (may return 403/404)
- *   - NRT SPORT via rooter.gg
- *   - ld sport chaker, other giatvcdn direct URLs
+ *   - ALWAN SPORT 1 direct giatvcdn.com (works without proxy)
+ *   - ALWAN SPORT 2-8 via lbgo.bozztv, ancient-brook, maten-tv-proxy, ameditv (502/403/404)
+ *   - NRT SPORT via rooter.gg (404)
+ *   - ld sport chaker via giatvcdn (404)
+ *
+ * The +plus button lets users add custom playlist/channel URLs for any unavailable channels.
  */
 const ALWAN_SPORT_LOGO = 'https://i.postimg.cc/2S324ZJM/photo-2026-11-25-16-50-49.jpg';
 
 /**
  * Alwan Sport channels from alwanlive.stream — curated HLS feeds.
- * ALWAN SPORT 1 uses a direct giatvcdn.com URL (no proxy needed).
- * Other channels use /api/proxy?url=... which goes through our Cloudflare
- * proxy that adds Origin: https://alwanlive.stream and Referer:
- * https://alwanlive.stream/ headers, enabling CORS access from our domain.
+ * ALWAN SPORT 1 uses a direct giatvcdn.com URL (verified 200, no proxy needed).
+ * Channels marked with /api/proxy?url=... go through our Cloudflare proxy that
+ * adds Origin: https://alwanlive.stream and Referer: https://alwanlive.stream/
+ * headers, enabling CORS access from our domain. The still-mouse-4f73 proxy
+ * is the most reliable upstream worker tested.
  */
 export const alwanChannels: TvChannel[] = [
   // ALWAN SPORT 1: direct giatvcdn.com URL (verified 200, no proxy needed)
@@ -90,7 +96,7 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 6',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://ancient-brook-4c40.jegr-jafr123.workers.dev/proxy?url=https://prod-fastly-us-west-2.video.pscp.tv/Transcoding/v1/hls/piCwtvWjqmtjEd1lF4U6kytw9PxvDsP5S4JIDFqzxLIok4YP-abtPQQ-5jFjBjj9ot-_5A8RIJh3asFdP80HjQ/transcode/us-west-2/periscope-replay-direct-prod-us-west-2-public/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsInZlcnNpb24iOiIyIn0.eyJFbmNvZGVyU2V0dGluZyI6ImVuY29kZXJfc2V0dGluZ183MjBwMzBfMTAiLCJIZWlnaHQiOjcyMCwiS2JwcyI6Mjc1MCwiV2lkdGgiOjEyODB9.ldktM4fCFRfkP4ZEBfZPKtlAUNAcTPkoz994YJAzWpE/dynamic_playlist.m3u8?type=live',
+    url: '/api/proxy?url=https://ancient-brook-4c40.jegr-jafr123.workers.dev/proxy?url=https://prod-fastly-us-west-2.video.pscp.tv/Transcoding/v1/hls/piCwtvWjqmtjEd1lF4U6kytw9PxvDsP5S4JIDFqzxLIok4YP-abtPQQ-5jFjBjj9ot-5A8RIJh3asFdP80HjQ/transcode/us-west-2/periscope-replay-direct-prod-us-west-2-public/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsInZlcnNpb24iOiIyIn0.eyJFbmNvZGVyU2V0dGluZyI6ImVuY29kZXJfc2V0dGluZ183MjBwMzBfMTAiLCJIZWlnaHQiOjcyMCwiS2JwcyI6Mjc1MCwiV2lkdGgiOjEyODB9.ldktM4fCFRfkP4ZEBfZPKtlAUNAcTPkoz994YJAzWpE/dynamic_playlist.m3u8?type=live',
     secure: true,
   },
   {
@@ -131,6 +137,14 @@ export const alwanChannels: TvChannel[] = [
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
     url: '/api/proxy?url=https://still-mouse-4f73.yusf-dara1000.workers.dev/?url=https://183.giatvcdn.com/giatv/giatv-yusfstoreavasport/yusfstoreavasport/chunks.m3u8',
+    secure: true,
+  },
+  {
+    id: 'alwan-iraq',
+    name: 'Iraqia Sport HD',
+    group: 'Alwan Sport',
+    logo: ALWAN_SPORT_LOGO,
+    url: '/api/proxy?url=https://still-mouse-4f73.yusf-dara1000.workers.dev/?url=http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/iq/unit/iraqia_sport_hd/index.m3u8',
     secure: true,
   },
 ];
@@ -184,8 +198,6 @@ export const extraChannels: TvChannel[] = [
     url: 'https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/index.m3u8',
     secure: true,
   },
-  // 2M's other sources are HTTP-only or refuse cross-origin requests; these
-  // two are the feeds that actually play in a browser.
   {
     id: '2m-monde-plus1',
     name: '2M Monde +1',
