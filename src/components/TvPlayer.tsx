@@ -171,8 +171,15 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
           <button type="button" className="modal-plus" onClick={() => {
             const url = prompt('Enter playlist or channel URL:', 'https://');
             if (url && url.trim()) {
-              // Could add to channels or store for later use
-              setStreamUrl(url.trim());
+              const trimmed = url.trim();
+              const customChannel: TvChannel = {
+                id: `custom-${Date.now()}`,
+                name: 'Custom Stream',
+                group: 'Custom',
+                url: trimmed,
+                secure: trimmed.startsWith('https:'),
+              };
+              onSelect(customChannel);
             }
           }} aria-label="Add custom playlist/channel URL">
             <svg viewBox="0 0 24 24" aria-hidden="true">
