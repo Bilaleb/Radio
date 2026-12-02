@@ -1,0 +1,24 @@
+export type RadioStation = {
+  id: string;
+  name: string;
+  url: string;
+  homepage?: string;
+  favicon?: string;
+  tags: string;
+  state?: string;
+  language?: string;
+  codec?: string;
+  bitrate?: number;
+  hls: boolean;
+  secure: boolean;
+};
+
+export type TvChannel = {
+  id: string;
+  name: string;
+  group: string;
+  logo?: string;
+  url: string;
+  quality?: number;
+  secure: boolean;
+};

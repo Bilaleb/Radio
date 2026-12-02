@@ -1,0 +1,83 @@
+import type { TvChannel } from './types';
+
+const PLAYLIST = 'https://iptv-org.github.io/iptv/countries/ma.m3u';
+
+function attributes(line: string) {
+  const attrs: Record<string, string> = {};
+  const pattern = /([a-zA-Z0-9_-]+)="([^"]*)"/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(line))) attrs[match[1].toLowerCase()] = match[2];
+  return attrs;
+}
+
+function cleanName(name: string) {
+  return name
+    .replace(/\s*\((?:[^)]*p|[^)]*HD|[^)]*SD)\)\s*$/i, '')
+    .replace(/\s*\[[^\]]*\]\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function parsePlaylist(text: string): TvChannel[] {
+  const channels: TvChannel[] = [];
+  let pending: Partial<TvChannel> | null = null;
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    if (line.startsWith('#EXTINF:')) {
+      const attrs = attributes(line);
+      const label = cleanName(line.slice(line.lastIndexOf(',') + 1));
+      const quality = /\((\d{3,4})p\)/i.exec(line)?.[1];
+      pending = {
+        id: (attrs['tvg-id'] || label).replace(/@.*$/, ''),
+        name: label,
+        group: attrs['group-title'] || 'General',
+        logo: attrs['tvg-logo'] || undefined,
+        quality: quality ? Number(quality) : undefined,
+      };
+    } else if (line.startsWith('#')) {
+      // #EXTM3U, #EXTVLCOPT (referrer/user-agent) and friends: browsers cannot honour them.
+      continue;
+    } else if (pending && /^https?:\/\//i.test(line)) {
+      channels.push({
+        id: pending.id ?? line,
+        name: pending.name ?? 'Channel',
+        group: pending.group ?? 'General',
+        logo: pending.logo,
+        quality: pending.quality,
+        url: line,
+        secure: line.startsWith('https:'),
+      });
+      pending = null;
+    }
+  }
+
+  return dedupe(channels);
+}
+
+function score(channel: TvChannel) {
+  return (channel.secure ? 10_000 : 0) + (channel.quality ?? 0);
+}
+
+function dedupe(channels: TvChannel[]) {
+  const best = new Map<string, TvChannel>();
+  for (const channel of channels) {
+    const key = channel.name.toLowerCase().replace(/[^a-z0-9\u00c0-\u06ff]+/g, '');
+    const current = best.get(key);
+    if (!current || score(channel) > score(current)) best.set(key, channel);
+  }
+
+  return [...best.values()].sort(
+    (a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name),
+  );
+}
+
+export async function fetchTvChannels(): Promise<TvChannel[]> {
+  const response = await fetch(PLAYLIST);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const channels = parsePlaylist(await response.text());
+  if (!channels.length) throw new Error('The playlist was empty');
+  return channels;
+}
