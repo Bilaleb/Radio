@@ -429,8 +429,25 @@ a {
 }
 
 .radio-card.is-active {
-  border-color: rgba(47, 205, 187, 0.55);
-  box-shadow: 0 0 0 1px rgba(47, 205, 187, 0.2), 0 24px 50px -34px rgba(47, 205, 187, 0.7);
+  z-index: 2;
+  transform: translateY(-4px) scale(1.07);
+  border-color: rgba(47, 205, 187, 0.6);
+  box-shadow: 0 0 0 1px rgba(47, 205, 187, 0.28), 0 30px 60px -32px rgba(47, 205, 187, 0.8);
+}
+
+.radio-card.is-active .radio-art .logo {
+  width: 70%;
+  height: 70%;
+}
+
+.radio-card.is-active .radio-art .logo-fallback {
+  width: 54%;
+  height: 54%;
+  font-size: 32px;
+}
+
+.radio-card.is-active .card-body h3 {
+  font-size: 16px;
 }
 
 .tv-media {
@@ -925,7 +942,7 @@ a {
   cursor: pointer;
 }
 
-/* ---------- TV modal ---------- */
+/* ---------- TV modal (cinema theme) ---------- */
 
 .modal {
   position: fixed;
@@ -937,6 +954,105 @@ a {
   background: rgba(3, 5, 8, 0.86);
   backdrop-filter: blur(16px);
   animation: fade 0.18s ease;
+}
+
+.modal.cinema {
+  background: rgba(2, 4, 7, 0.92);
+  backdrop-filter: blur(22px);
+  padding: 16px;
+}
+
+.cinema-panel {
+  width: min(1120px, 100%);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 176, 92, 0.24);
+  background: linear-gradient(180deg, #0e1319, #070a0e 72%);
+  box-shadow: 0 50px 110px -50px #000, inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.cinema-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255, 176, 92, 0.16);
+  background: linear-gradient(180deg, rgba(255, 176, 92, 0.09), transparent);
+}
+
+.cinema-head .modal-title strong {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+.cinema-head .modal-title span {
+  color: #ffcf9d;
+}
+
+.cinema-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  flex: none;
+}
+
+.cinema-logo.logo-fallback {
+  width: 42px;
+  height: 42px;
+  font-size: 15px;
+}
+
+.cinema .modal-link {
+  border-color: rgba(255, 176, 92, 0.26);
+  color: #e8c9a3;
+}
+
+.cinema .modal-link:hover {
+  color: #ffd9ad;
+  border-color: rgba(255, 176, 92, 0.5);
+}
+
+.cinema .icon-btn:hover {
+  background: rgba(255, 176, 92, 0.14);
+  color: #ffd9ad;
+}
+
+.cinema .icon-btn.channels-toggle:hover,
+.cinema .icon-btn.channels-toggle.is-on {
+  background: rgba(255, 176, 92, 0.16);
+  border-color: rgba(255, 176, 92, 0.42);
+  color: #ffcf9d;
+}
+
+.cinema .channel-switch {
+  background: rgba(255, 176, 92, 0.03);
+  border-bottom-color: rgba(255, 176, 92, 0.14);
+}
+
+.cinema .switch-item:hover {
+  border-color: rgba(255, 176, 92, 0.5);
+  background: rgba(255, 176, 92, 0.1);
+}
+
+.cinema .video-overlay {
+  background: radial-gradient(55% 60% at 50% 45%, rgba(10, 14, 20, 0.82), rgba(2, 4, 7, 0.96));
+}
+
+.cinema .video-overlay strong {
+  color: #ffcf9d;
+}
+
+.cinema-watermark {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  opacity: 0.92;
+  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.65));
+}
+
+.cinema-watermark.logo-fallback {
+  width: 84px;
+  height: 84px;
+  font-size: 30px;
 }
 
 .modal-panel {
@@ -1055,8 +1171,13 @@ a {
 
 /* ---------- Install guide ---------- */
 
+.modal.guide-modal {
+  place-items: end;
+  padding: 18px;
+}
+
 .guide {
-  width: min(640px, 100%);
+  width: min(460px, 100%);
 }
 
 .guide-body {
@@ -1099,6 +1220,24 @@ a {
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.6;
+}
+
+.guide-skip {
+  justify-self: start;
+  padding: 9px 16px;
+  border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.guide-skip:hover {
+  color: var(--text);
+  border-color: var(--teal);
 }
 
 .video-wrap {
@@ -1214,6 +1353,35 @@ a {
 /* ---------- Responsive ---------- */
 
 @media (max-width: 720px) {
+  .modal.guide-modal {
+    padding: 12px;
+  }
+
+  .guide {
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .modal-panel.guide {
+    border-radius: 18px;
+  }
+
+  .guide-body {
+    max-height: min(62vh, 520px);
+  }
+
+  .install {
+    padding: 9px 11px;
+  }
+
+  .install span {
+    display: none;
+  }
+
+  .radio-card.is-active {
+    transform: translateY(-2px) scale(1.03);
+  }
+
   .header-inner {
     padding: 10px 14px;
     gap: 10px;

@@ -7,11 +7,17 @@ import type { TvChannel } from './types';
  * cross-origin requests from the app, and point at HTTPS media only, so hls.js
  * can play it in a browser on the secure page.
  */
+const AL_JAZEERA_LOGO = 'https://www.aljazeera.net/apple-touch-icon.png';
+const DW_LOGO =
+  'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Deutsche_Welle_symbol_2012.svg/960px-Deutsche_Welle_symbol_2012.svg.png';
+const TWO_M_LOGO = 'https://upload.wikimedia.org/wikipedia/commons/2/29/2M_TV_logo.svg';
+
 export const extraChannels: TvChannel[] = [
   {
     id: 'aljazeera-arabic',
     name: 'Al Jazeera Arabic',
     group: 'News',
+    logo: AL_JAZEERA_LOGO,
     url: 'https://live-hls-web-aja.getaj.net/AJA/index.m3u8',
     secure: true,
   },
@@ -19,6 +25,7 @@ export const extraChannels: TvChannel[] = [
     id: 'aljazeera-mubasher',
     name: 'Al Jazeera Mubasher',
     group: 'News',
+    logo: AL_JAZEERA_LOGO,
     url: 'https://live-hls-web-ajm.getaj.net/AJM/index.m3u8',
     secure: true,
   },
@@ -26,6 +33,7 @@ export const extraChannels: TvChannel[] = [
     id: 'sky-news-arabia',
     name: 'Sky News Arabia',
     group: 'News',
+    logo: 'https://www.skynewsarabia.com/apple-touch-icon.png',
     url: 'https://stream.skynewsarabia.com/hls/sna.m3u8',
     secure: true,
   },
@@ -33,6 +41,7 @@ export const extraChannels: TvChannel[] = [
     id: 'dw-arabic',
     name: 'DW عربية',
     group: 'News',
+    logo: DW_LOGO,
     url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8',
     secure: true,
   },
@@ -40,6 +49,7 @@ export const extraChannels: TvChannel[] = [
     id: 'dw-english',
     name: 'DW English',
     group: 'News',
+    logo: DW_LOGO,
     url: 'https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8',
     secure: true,
   },
@@ -47,6 +57,7 @@ export const extraChannels: TvChannel[] = [
     id: 'dw-deutsch',
     name: 'DW Deutsch',
     group: 'News',
+    logo: DW_LOGO,
     url: 'https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/index.m3u8',
     secure: true,
   },
@@ -56,6 +67,7 @@ export const extraChannels: TvChannel[] = [
     id: '2m-monde-plus1',
     name: '2M Monde +1',
     group: 'General',
+    logo: TWO_M_LOGO,
     url: 'https://d2qh3gh0k5vp3v.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/2M_ES.m3u8',
     quality: 1080,
     secure: true,
@@ -64,6 +76,7 @@ export const extraChannels: TvChannel[] = [
     id: '2m-monde-hd',
     name: '2M Monde HD',
     group: 'General',
+    logo: TWO_M_LOGO,
     url: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/2m_monde/live.livx/playlist.m3u8',
     secure: true,
   },

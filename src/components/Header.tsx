@@ -58,6 +58,8 @@ export default function Header({
         <button
           type="button"
           className="install"
+          aria-label="Add televasty to your home screen"
+          title="Add televasty to your home screen"
           onClick={canInstall ? onInstall : onShowGuide}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">

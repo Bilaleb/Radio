@@ -35,7 +35,23 @@ export default function App() {
   const [category, setCategory] = useState('All');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [activeChannel, setActiveChannel] = useState<TvChannel | null>(null);
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(() => {
+    // Show the install popup once on the first visit, then stay out of the way.
+    try {
+      return localStorage.getItem('televasty:guide-seen') !== '1';
+    } catch {
+      return true;
+    }
+  });
+
+  const closeGuide = () => {
+    setGuideOpen(false);
+    try {
+      localStorage.setItem('televasty:guide-seen', '1');
+    } catch {
+      // Ignore storage limits.
+    }
+  };
 
   const tv = useTvChannels();
   const radio = useRadioStations();
@@ -302,7 +318,7 @@ export default function App() {
         />
       )}
 
-      {guideOpen && <InstallGuide onClose={() => setGuideOpen(false)} />}
+      {guideOpen && <InstallGuide onClose={closeGuide} />}
     </div>
   );
 }

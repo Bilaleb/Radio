@@ -25,6 +25,28 @@ const MIRRORS = [
 const QUERY =
   '/json/stations/bycountrycodeexact/MA?hidebroken=true&limit=400&order=clickcount&reverse=true';
 
+/**
+ * Radio Browser has no usable favicon for a few of the most listened stations,
+ * so their own HTTPS artwork is used instead.
+ */
+const LOGO_OVERRIDES: Record<string, string> = {
+  'hit radio': 'https://www.hitradio.ma/logo/small-logo-hitradio.webp',
+  'hit radio maroc': 'https://www.hitradio.ma/logo/small-logo-hitradio.webp',
+  'ma:-hit radio maroc': 'https://www.hitradio.ma/logo/small-logo-hitradio.webp',
+  'cap radio': 'https://www.capradio.ma/favicon.ico',
+  'atlantic radio': 'https://www.atlanticradio.ma/img/favicon.ico',
+  'medina fm': 'https://radiolive.ma/icons/MEDINAFM.png',
+  'radio star maroc fm': 'https://radiolive.ma/logos/radio-star-maroc-fm.png',
+  'aswat fm': 'https://radioaswat.ma/favicon.ico',
+};
+
+function logoFor(name: string, favicon?: string) {
+  const override = LOGO_OVERRIDES[name.toLowerCase().trim()];
+  if (override) return override;
+  if (favicon?.startsWith('http:')) return favicon.replace('http:', 'https:');
+  return favicon;
+}
+
 export async function fetchMoroccoRadio(): Promise<RadioStation[]> {
   let lastError: unknown = null;
 
@@ -56,7 +78,7 @@ export async function fetchMoroccoRadio(): Promise<RadioStation[]> {
           name,
           url,
           homepage: item.homepage,
-          favicon: item.favicon,
+          favicon: logoFor(name, item.favicon),
           tags: item.tags ?? '',
           state: item.state,
           language: item.language,

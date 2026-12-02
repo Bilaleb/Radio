@@ -18,45 +18,61 @@ type SnrtSource = {
   logo?: string;
 };
 
+/** Official SNRT artwork, served over HTTPS by snrt.ma and Wikimedia. */
+const LOGOS = {
+  alAoula:
+    'https://upload.wikimedia.org/wikipedia/commons/e/e4/%D8%B4%D8%B9%D8%A7%D8%B1_%D9%82%D9%86%D8%A7%D8%A9_%D8%A7%D9%84%D8%A3%D9%88%D9%84%D9%89_Al_Aoula_Tv_Logo.png',
+  alMaghribia: 'https://www.snrt.ma/sites/default/files/2023-04/almaghribia.png',
+  arryadia:
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Logo%2Barryadia%2Bmorocco.png/960px-Logo%2Barryadia%2Bmorocco.png',
+  tamazight: 'https://www.snrt.ma/sites/default/files/2023-04/tamazight.png',
+  arrabiaa: 'https://upload.wikimedia.org/wikipedia/commons/7/70/Logo_tv_med_arrabia_nouveau.png',
+  assadissa: 'https://www.snrt.ma/sites/default/files/2023-04/assadissa.png',
+  laayoune: 'https://www.snrt.ma/sites/default/files/2023-04/laayoune.png',
+};
+
 const SOURCES: SnrtSource[] = [
   {
     name: 'Al Aoula',
     slug: '73_aloula_w1dqfwm',
     group: 'General',
-    logo: 'https://i.imgur.com/IFDe2Ml.png',
+    logo: LOGOS.alAoula,
   },
   {
     name: 'Al Maghribia',
     slug: '73_almaghribia_83tz85q',
     group: 'General',
-    logo: 'https://i.imgur.com/7GaahYh.png',
+    logo: LOGOS.alMaghribia,
   },
   {
     name: 'Arryadia',
     slug: '73_arryadia_k2tgcj0',
     group: 'Sports',
-    logo: 'https://i.imgur.com/XjzK3gZ.png',
+    logo: LOGOS.arryadia,
   },
   {
     name: 'Tamazight',
     slug: '73_tamazight_tccybxt',
     group: 'Culture',
-    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Tamazight_TV_logo.svg/512px-Tamazight_TV_logo.svg.png',
+    logo: LOGOS.tamazight,
   },
   {
     name: 'Arrabiaa',
     slug: '73_arrabia_hthcj4p',
     group: 'Culture',
+    logo: LOGOS.arrabiaa,
   },
   {
     name: 'Assadissa',
     slug: '73_assadissa_7b7u5n1',
     group: 'Religious',
+    logo: LOGOS.assadissa,
   },
   {
     name: 'Al Aoula Laayoune',
     slug: '73_laayoune_pgagr52',
     group: 'General',
+    logo: LOGOS.laayoune,
   },
 ];
 

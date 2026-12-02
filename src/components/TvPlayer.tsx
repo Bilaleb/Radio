@@ -128,14 +128,15 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
 
   return (
     <div
-      className="modal"
+      className="modal cinema"
       role="dialog"
       aria-modal="true"
       aria-label={`${channel.name} player`}
       onClick={onClose}
     >
-      <div className="modal-panel" onClick={(event) => event.stopPropagation()}>
-        <div className="modal-head">
+      <div className="modal-panel cinema-panel" onClick={(event) => event.stopPropagation()}>
+        <div className="modal-head cinema-head">
+          <Logo src={channel.logo} name={channel.name} className="cinema-logo" />
           <div className="modal-title">
             <strong>{channel.name}</strong>
             <span>
@@ -203,6 +204,7 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
 
           {state === 'loading' && (
             <div className="video-overlay">
+              <Logo src={channel.logo} name={channel.name} className="cinema-watermark" />
               <span className="spinner" aria-hidden="true" />
               <p>Connecting to the stream…</p>
             </div>

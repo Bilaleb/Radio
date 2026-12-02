@@ -38,7 +38,7 @@ const STEPS = [
 export default function InstallGuide({ onClose }: Props) {
   return (
     <div
-      className="modal"
+      className="modal guide-modal"
       role="dialog"
       aria-modal="true"
       aria-label="Add televasty to your home screen"
@@ -74,6 +74,9 @@ export default function InstallGuide({ onClose }: Props) {
           <p className="guide-note">
             No app store needed: televasty installs straight from the browser and keeps its own icon.
           </p>
+          <button type="button" className="guide-skip" onClick={onClose}>
+            Skip for now
+          </button>
         </div>
       </div>
     </div>

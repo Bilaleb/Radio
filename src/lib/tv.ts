@@ -4,6 +4,27 @@ import type { TvChannel } from './types';
 
 const PLAYLIST = 'https://iptv-org.github.io/iptv/countries/ma.m3u';
 
+/**
+ * The playlist's tvg-logo links for these channels now answer 429/404, so we
+ * use artwork hosted by the broadcaster or by Wikimedia instead.
+ */
+const LOGO_OVERRIDES: Array<[RegExp, string]> = [
+  [/^medi1tv/i, 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Medi_1_TV_logo.png'],
+  [
+    /^chadatv/i,
+    'https://freebox.cdn.scw.iliad.fr/medium_Logo_chada_tv_2ee1412d38.png',
+  ],
+  [/^storychanneltv/i, 'https://www.storychannel.tv/favicon.ico'],
+];
+
+function logoFor(id: string, name: string, fallback?: string) {
+  const compact = name.replace(/\s+/g, '').toLowerCase();
+  for (const [pattern, url] of LOGO_OVERRIDES) {
+    if (pattern.test(id.toLowerCase()) || pattern.test(compact)) return url;
+  }
+  return fallback;
+}
+
 function attributes(line: string) {
   const attrs: Record<string, string> = {};
   const pattern = /([a-zA-Z0-9_-]+)="([^"]*)"/g;
@@ -36,7 +57,7 @@ export function parsePlaylist(text: string): TvChannel[] {
         id: (attrs['tvg-id'] || label).replace(/@.*$/, ''),
         name: label,
         group: attrs['group-title'] || 'General',
-        logo: attrs['tvg-logo'] || undefined,
+        logo: logoFor(attrs['tvg-id'] || '', label, attrs['tvg-logo']),
         quality: quality ? Number(quality) : undefined,
       };
     } else if (line.startsWith('#')) {
