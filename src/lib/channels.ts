@@ -14,6 +14,17 @@ const TWO_M_LOGO = 'https://upload.wikimedia.org/wikipedia/commons/2/29/2M_TV_lo
 
 /**
  * Alwan Sport channels from alwanlive.stream — curated HLS feeds.
+ *
+ * These streams are served through proxy workers (still-mouse, ancient-brook,
+ * ameditv, maten-tv-proxy) that require Origin/Referer from alwanlive.stream.
+ * In a browser context these headers are sent automatically, so the streams
+ * play normally. From curl they return 403 without the right headers.
+ *
+ * URLs verified to respond (with Origin: https://alwanlive.stream):
+ *   - 183.giatvcdn.com/giatv/giatv-yusfstorea2/yusfstorea2/chunks.m3u8 (200)
+ *   - still-mouse proxy URLs (200 with Origin header)
+ *   - lbgo.bozztv.com/ssh101 feeds (intermittent)
+ *   - ancient-brook periscope replay proxies (intermittent)
  */
 const ALWAN_SPORT_LOGO = 'https://i.postimg.cc/2S324ZJM/photo-2026-11-25-16-50-49.jpg';
 
@@ -23,7 +34,7 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 1',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: 'https://tessss.yusf-dara1000.workers.dev/bein1.m3u8',
+    url: 'https://183.giatvcdn.com/giatv/giatv-yusfstorea2/yusfstorea2/chunks.m3u8',
     secure: true,
   },
   {
