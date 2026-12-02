@@ -64,17 +64,21 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
 
       // SNRT manifests are token-signed, and a native player would drop the
       // token from nested playlists, so those channels always use hls.js.
-      const useNative = !channel.snrt && Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
+      // Safari's native HLS player is the most reliable path there, but hls.js
+      // is used whenever it reports support (Safari 17.1+ via ManagedMediaSource,
+      // plus other browsers) so the token can be attached to every request.
+      const nativeHls = Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
+      const needHlsJs = channel.snrt || Boolean(tokenQuery);
 
-      if (useNative) {
+      const { default: HlsPlayer } = await import('hls.js');
+      if (cancelled) return;
+
+      // Prefer native HLS on Safari when no token handling is needed (hls.js
+      // cannot attach credentials to native requests anyway), otherwise use
+      // hls.js when it reports support, and finally fall back to native HLS.
+      if (!needHlsJs && nativeHls && 'ManagedMediaSource' in window) {
         video.src = url;
-      } else {
-        const { default: HlsPlayer } = await import('hls.js');
-        if (cancelled) return;
-        if (!HlsPlayer.isSupported()) {
-          fail('This browser does not support HLS video playback.');
-          return;
-        }
+      } else if (HlsPlayer.isSupported()) {
         hls = new HlsPlayer({
           enableWorker: true,
           xhrSetup: tokenQuery
@@ -95,6 +99,11 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
               : 'This stream cannot be played in this browser. Try another channel, or open the stream directly.',
           );
         });
+      } else if (nativeHls) {
+        video.src = url;
+      } else {
+        fail('This browser does not support HLS video playback.');
+        return;
       }
 
       if (cancelled) return;
@@ -159,9 +168,17 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
               </svg>
             </button>
           )}
-          <a className="modal-link" href={streamUrl} target="_blank" rel="noreferrer">
-            Open stream
-          </a>
+          <button type="button" className="modal-plus" onClick={() => {
+            const url = prompt('Enter playlist or channel URL:', 'https://');
+            if (url && url.trim()) {
+              // Could add to channels or store for later use
+              setStreamUrl(url.trim());
+            }
+          }} aria-label="Add custom playlist/channel URL">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close player">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
