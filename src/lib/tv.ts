@@ -1,3 +1,4 @@
+import { snrtChannels } from './snrt';
 import type { TvChannel } from './types';
 
 const PLAYLIST = 'https://iptv-org.github.io/iptv/countries/ma.m3u';
@@ -74,10 +75,15 @@ function dedupe(channels: TvChannel[]) {
   );
 }
 
-export async function fetchTvChannels(): Promise<TvChannel[]> {
+async function fetchPlaylist(): Promise<TvChannel[]> {
   const response = await fetch(PLAYLIST);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const channels = parsePlaylist(await response.text());
-  if (!channels.length) throw new Error('The playlist was empty');
-  return channels;
+  return parsePlaylist(await response.text());
+}
+
+export async function fetchTvChannels(): Promise<TvChannel[]> {
+  // The community playlist is a bonus: SNRT channels are built in, so a
+  // playlist outage should not empty the TV tab.
+  const playlist = await fetchPlaylist().catch(() => [] as TvChannel[]);
+  return dedupe([...snrtChannels, ...playlist]);
 }

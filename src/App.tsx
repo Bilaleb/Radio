@@ -252,10 +252,14 @@ export default function App() {
             Streams from{' '}
             <a href="https://www.radio-browser.info" target="_blank" rel="noreferrer">
               Radio Browser
-            </a>{' '}
-            and{' '}
+            </a>
+            ,{' '}
             <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noreferrer">
               iptv-org
+            </a>{' '}
+            and{' '}
+            <a href="https://snrtlive.ma" target="_blank" rel="noreferrer">
+              SNRT
             </a>
             . Some channels are only available inside Morocco.
           </p>

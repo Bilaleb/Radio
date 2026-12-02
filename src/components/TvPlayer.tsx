@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type Hls from 'hls.js';
 import type { TvChannel } from '../lib/types';
+import { resolveSnrtStream } from '../lib/snrt';
 
 type Props = {
   channel: TvChannel;
@@ -14,6 +15,7 @@ export default function TvPlayer({ channel, onClose }: Props) {
   const [state, setState] = useState<State>('loading');
   const [message, setMessage] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [streamUrl, setStreamUrl] = useState(channel.url);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -21,6 +23,7 @@ export default function TvPlayer({ channel, onClose }: Props) {
 
     setState('loading');
     setMessage('');
+    setStreamUrl(channel.url);
 
     if (window.location.protocol === 'https:' && channel.url.startsWith('http:')) {
       setState('error');
@@ -38,8 +41,28 @@ export default function TvPlayer({ channel, onClose }: Props) {
     };
 
     const start = async () => {
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = channel.url;
+      let url = channel.url;
+      let tokenQuery = '';
+
+      if (channel.snrt) {
+        try {
+          const stream = await resolveSnrtStream(channel);
+          url = stream.url;
+          tokenQuery = stream.tokenQuery;
+        } catch {
+          fail('The channel could not be authorised. Check your connection and try again.');
+          return;
+        }
+        if (cancelled) return;
+        setStreamUrl(url);
+      }
+
+      // SNRT manifests are token-signed, and a native player would drop the
+      // token from nested playlists, so those channels always use hls.js.
+      const useNative = !channel.snrt && Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
+
+      if (useNative) {
+        video.src = url;
       } else {
         const { default: HlsPlayer } = await import('hls.js');
         if (cancelled) return;
@@ -47,8 +70,17 @@ export default function TvPlayer({ channel, onClose }: Props) {
           fail('This browser does not support HLS video playback.');
           return;
         }
-        hls = new HlsPlayer({ enableWorker: true });
-        hls.loadSource(channel.url);
+        hls = new HlsPlayer({
+          enableWorker: true,
+          xhrSetup: tokenQuery
+            ? (xhr, requestUrl) => {
+                if (requestUrl.includes('.m3u8') && !requestUrl.includes('token=')) {
+                  xhr.open('GET', `${requestUrl}${requestUrl.includes('?') ? '&' : '?'}${tokenQuery}`);
+                }
+              }
+            : undefined,
+        });
+        hls.loadSource(url);
         hls.attachMedia(video);
         hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
           if (!data.fatal) return;
@@ -105,7 +137,7 @@ export default function TvPlayer({ channel, onClose }: Props) {
               {channel.group} · live stream
             </span>
           </div>
-          <a className="modal-link" href={channel.url} target="_blank" rel="noreferrer">
+          <a className="modal-link" href={streamUrl} target="_blank" rel="noreferrer">
             Open stream
           </a>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close player">
@@ -144,7 +176,7 @@ export default function TvPlayer({ channel, onClose }: Props) {
                 <button type="button" className="btn" onClick={() => setAttempt((value) => value + 1)}>
                   Try again
                 </button>
-                <a className="btn ghost" href={channel.url} target="_blank" rel="noreferrer">
+                <a className="btn ghost" href={streamUrl} target="_blank" rel="noreferrer">
                   Open stream
                 </a>
               </div>

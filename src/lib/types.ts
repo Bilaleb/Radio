@@ -21,4 +21,6 @@ export type TvChannel = {
   url: string;
   quality?: number;
   secure: boolean;
+  /** SNRT streams need a playback token from Easybroadcast before they load. */
+  snrt?: boolean;
 };
