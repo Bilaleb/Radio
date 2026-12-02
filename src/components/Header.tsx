@@ -3,9 +3,16 @@ type Props = {
   onTabChange: (tab: 'tv' | 'radio') => void;
   canInstall: boolean;
   onInstall: () => void;
+  onShowGuide: () => void;
 };
 
-export default function Header({ tab, onTabChange, canInstall, onInstall }: Props) {
+export default function Header({
+  tab,
+  onTabChange,
+  canInstall,
+  onInstall,
+  onShowGuide,
+}: Props) {
   return (
     <header className="site-header">
       <div className="header-inner">
@@ -48,21 +55,23 @@ export default function Header({ tab, onTabChange, canInstall, onInstall }: Prop
           </button>
         </nav>
 
-        {canInstall && (
-          <button type="button" className="install" onClick={onInstall}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </svg>
-            <span>Install</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className="install"
+          onClick={canInstall ? onInstall : onShowGuide}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </svg>
+          <span>{canInstall ? 'Install' : 'Add to home'}</span>
+        </button>
       </div>
     </header>
   );

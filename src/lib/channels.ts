@@ -50,12 +50,34 @@ export const extraChannels: TvChannel[] = [
     url: 'https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/index.m3u8',
     secure: true,
   },
+  // 2M's other sources are HTTP-only or refuse cross-origin requests; these
+  // two are the feeds that actually play in a browser.
+  {
+    id: '2m-monde-plus1',
+    name: '2M Monde +1',
+    group: 'General',
+    url: 'https://d2qh3gh0k5vp3v.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/2M_ES.m3u8',
+    quality: 1080,
+    secure: true,
+  },
+  {
+    id: '2m-monde-hd',
+    name: '2M Monde HD',
+    group: 'General',
+    url: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/2m_monde/live.livx/playlist.m3u8',
+    secure: true,
+  },
 ];
 
-/** Channels the playlist still lists but that do not play for us. */
-const EXCLUDED_NAMES = [/^2m\b/, /^cna\b/];
+/**
+ * Names that look playable in the playlist but never load: the 2M feeds are
+ * HTTP-only or block cross-origin requests, MBC 5 answers 403 and CNA is
+ * geo-restricted.
+ */
+const BLOCKED_NAMES = [/^2m$/, /^2m monde$/, /^mbc 5\b/, /^cna\b/];
 
 export function isBlockedChannel(channel: TvChannel) {
-  const name = channel.name.toLowerCase();
-  return EXCLUDED_NAMES.some((pattern) => pattern.test(name));
+  // A plain-HTTP stream can never load on the secure page, so hide those too.
+  if (!channel.secure) return true;
+  return BLOCKED_NAMES.some((pattern) => pattern.test(channel.name.toLowerCase()));
 }

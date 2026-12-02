@@ -4,7 +4,7 @@ import { fetchMoroccoRadio } from './radio';
 import { fetchTvChannels } from './tv';
 import type { RadioStation, TvChannel } from './types';
 
-const CACHE_PREFIX = 'televasty:v1:';
+const CACHE_PREFIX = 'televasty:v2:';
 
 function readCache<T>(key: string): T | null {
   try {

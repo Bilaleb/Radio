@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Header from './components/Header';
+import InstallGuide from './components/InstallGuide';
 import PlayerBar from './components/PlayerBar';
 import RadioGrid from './components/RadioGrid';
 import TvGrid from './components/TvGrid';
@@ -34,6 +35,7 @@ export default function App() {
   const [category, setCategory] = useState('All');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [activeChannel, setActiveChannel] = useState<TvChannel | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const tv = useTvChannels();
   const radio = useRadioStations();
@@ -126,6 +128,7 @@ export default function App() {
         onTabChange={setTab}
         canInstall={install.canInstall}
         onInstall={install.install}
+        onShowGuide={() => setGuideOpen(true)}
       />
 
       <main className="content">
@@ -263,6 +266,11 @@ export default function App() {
             </a>
             . Some channels are only available inside Morocco.
           </p>
+          <p>
+            <button type="button" className="foot-link" onClick={() => setGuideOpen(true)}>
+              How to add televasty to your home screen
+            </button>
+          </p>
         </footer>
       </main>
 
@@ -283,8 +291,18 @@ export default function App() {
       )}
 
       {activeChannel && (
-        <TvPlayer channel={activeChannel} onClose={() => setActiveChannel(null)} />
+        <TvPlayer
+          channel={activeChannel}
+          channels={tv.channels}
+          onSelect={(channel) => {
+            player.stop();
+            setActiveChannel(channel);
+          }}
+          onClose={() => setActiveChannel(null)}
+        />
       )}
+
+      {guideOpen && <InstallGuide onClose={() => setGuideOpen(false)} />}
     </div>
   );
 }

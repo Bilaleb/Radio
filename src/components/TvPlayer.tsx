@@ -2,20 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import type Hls from 'hls.js';
 import type { TvChannel } from '../lib/types';
 import { resolveSnrtStream } from '../lib/snrt';
+import Logo from './Logo';
 
 type Props = {
   channel: TvChannel;
+  channels: TvChannel[];
+  onSelect: (channel: TvChannel) => void;
   onClose: () => void;
 };
 
 type State = 'loading' | 'ready' | 'error';
 
-export default function TvPlayer({ channel, onClose }: Props) {
+export default function TvPlayer({ channel, channels, onSelect, onClose }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [state, setState] = useState<State>('loading');
   const [message, setMessage] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [streamUrl, setStreamUrl] = useState(channel.url);
+  const [listOpen, setListOpen] = useState(false);
+  const others = channels.filter((item) => item.id !== channel.id);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -137,6 +142,22 @@ export default function TvPlayer({ channel, onClose }: Props) {
               {channel.group} · live stream
             </span>
           </div>
+          {others.length > 0 && (
+            <button
+              type="button"
+              className={`icon-btn channels-toggle${listOpen ? ' is-on' : ''}`}
+              aria-expanded={listOpen}
+              aria-label={listOpen ? 'Hide other channels' : 'Show other channels'}
+              onClick={() => setListOpen((value) => !value)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="5" width="7" height="6" rx="1.6" stroke="currentColor" strokeWidth="1.7" fill="none" />
+                <rect x="13.5" y="5" width="7" height="6" rx="1.6" stroke="currentColor" strokeWidth="1.7" fill="none" />
+                <rect x="3.5" y="13" width="7" height="6" rx="1.6" stroke="currentColor" strokeWidth="1.7" fill="none" />
+                <rect x="13.5" y="13" width="7" height="6" rx="1.6" stroke="currentColor" strokeWidth="1.7" fill="none" />
+              </svg>
+            </button>
+          )}
           <a className="modal-link" href={streamUrl} target="_blank" rel="noreferrer">
             Open stream
           </a>
@@ -146,6 +167,25 @@ export default function TvPlayer({ channel, onClose }: Props) {
             </svg>
           </button>
         </div>
+
+        {listOpen && others.length > 0 && (
+          <div className="channel-switch" aria-label="Other channels">
+            {others.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="switch-item"
+                onClick={() => {
+                  setListOpen(false);
+                  onSelect(item);
+                }}
+              >
+                <Logo src={item.logo} name={item.name} />
+                <span>{item.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="video-wrap">
           <video

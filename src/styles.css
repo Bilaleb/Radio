@@ -764,6 +764,21 @@ a {
   color: var(--teal);
 }
 
+.foot-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #93a3b1;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.foot-link:hover {
+  color: var(--teal);
+}
+
 /* ---------- Player bar ---------- */
 
 .player {
@@ -976,6 +991,114 @@ a {
 .modal-link:hover {
   color: var(--text);
   border-color: var(--line-strong);
+}
+
+.icon-btn.channels-toggle {
+  border-color: var(--line);
+}
+
+.icon-btn.channels-toggle:hover,
+.icon-btn.channels-toggle.is-on {
+  background: rgba(47, 205, 187, 0.14);
+  border-color: rgba(47, 205, 187, 0.4);
+  color: var(--teal);
+}
+
+.channel-switch {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  scrollbar-width: none;
+}
+
+.channel-switch::-webkit-scrollbar {
+  display: none;
+}
+
+.switch-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 6px 12px 6px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.switch-item:hover {
+  border-color: var(--teal);
+  background: rgba(47, 205, 187, 0.1);
+}
+
+.switch-item .logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.switch-item .logo-fallback {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+/* ---------- Install guide ---------- */
+
+.guide {
+  width: min(640px, 100%);
+}
+
+.guide-body {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 22px;
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+}
+
+.guide-block h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+  font-size: 14.5px;
+}
+
+.guide-block h3 small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.guide-block ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  color: #c3cfd9;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.guide-note {
+  margin: 0;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 
 .video-wrap {
