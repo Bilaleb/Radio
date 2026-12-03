@@ -1,6 +1,5 @@
 // Vercel serverless function — the production deployment runs on Vercel
-// (radio-iota-nine.vercel.app), which does not execute Cloudflare Pages
-// `functions/`, so this mirrors functions/api/proxy.ts for that host.
+// (radio-iota-nine.vercel.app), and this function is the only proxy it runs.
 //
 // It relays the HLS mirrors with the Origin/Referer they require and rewrites
 // every manifest URI (absolute or relative) so segments route back through here.
