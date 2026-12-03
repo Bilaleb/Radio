@@ -181,10 +181,12 @@ export const alwanChannels: TvChannel[] = [
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
     // The freedynamicdns feed declares its audio as private PES, which neither
-    // the native player nor hls.js can decode; this one plays directly.
-    url: 'https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8',
+    // the native player nor hls.js can decode. This feed hands out its segments
+    // only to requests that carry the broadcaster's referrer, so it plays
+    // through the proxy, which supplies that header.
+    url: proxied('https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8'),
     servers: [
-      'https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8',
+      proxied('https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8'),
       mirror('http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/iq/unit/iraqia_sport_hd/tracks-v1a1/mono.ts.m3u8'),
     ],
     secure: true,

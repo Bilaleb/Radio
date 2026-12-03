@@ -15,6 +15,7 @@ const ALLOWED_HOSTS = [
   'prod-fastly-us-west-2.video.pscp.tv',
   'df11.mp4.ir',
   'dzfwdsyttejhrryw4t.freedynamicdns.net',
+  'imn-live.esite-lab.com',
 ];
 
 function isAllowedHostname(hostname: string): boolean {
@@ -29,6 +30,27 @@ function isAllowedUrl(urlStr: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Some feeds only serve their segments to requests carrying their own site's
+ * referrer, so pick the headers per host instead of using one for everything.
+ */
+const REFERRERS: Record<string, { origin: string; referer: string }> = {
+  'imn-live.esite-lab.com': { origin: 'https://imn.iq', referer: 'https://imn.iq/' },
+};
+
+function browserHeaders(targetUrl: string) {
+  let hostname = '';
+  try {
+    hostname = new URL(targetUrl).hostname.toLowerCase();
+  } catch {
+    // Fall through to the default referrer.
+  }
+  for (const [host, headers] of Object.entries(REFERRERS)) {
+    if (hostname === host || hostname.endsWith('.' + host)) return headers;
+  }
+  return { origin: 'https://alwanlive.stream', referer: 'https://alwanlive.stream/' };
 }
 
 function proxyUrl(targetUrl: string): string {
@@ -84,9 +106,10 @@ export default defineConfig({
             return;
           }
           try {
+            const browser = browserHeaders(targetUrl);
             const headers: Record<string, string> = {
-              'Origin': 'https://alwanlive.stream',
-              'Referer': 'https://alwanlive.stream/',
+              'Origin': browser.origin,
+              'Referer': browser.referer,
               'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
               'Accept': '*/*',
             };
