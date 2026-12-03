@@ -12,7 +12,7 @@ import {
   browserHeaders,
   isAllowedRadioUrl,
   isForeignClient,
-} from '../src/lib/streamProxy';
+} from '../src/lib/streamProxy.js';
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',

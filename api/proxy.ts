@@ -14,7 +14,7 @@ import {
   isForeignClient,
   proxyUrl,
   rewriteManifest,
-} from '../src/lib/streamProxy';
+} from '../src/lib/streamProxy.js';
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
