@@ -38,6 +38,10 @@ const mirror = (url: string) =>
 const BEIN = (n: number) =>
   `http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/qa/bein/bein_sport_${n}_hd/tracks-v1a1/mono.ts.m3u8`;
 
+/** A free sports feed on the same verified mirror (path after /live/). */
+const feed = (path: string) =>
+  mirror(`http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/${path}`);
+
 export const alwanChannels: TvChannel[] = [
   {
     id: 'alwan-1',
@@ -193,6 +197,36 @@ export const alwanChannels: TvChannel[] = [
     ],
     secure: true,
   },
+  // Free sports feeds on the same verified mirror. Every one of these answered
+  // 200 with a playable HLS manifest through the proxy.
+  ...([
+    ['bein-1', 'BeIN SPORTS 1', 'ar/qa/bein/bein_sport_1_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['bein-2', 'BeIN SPORTS 2', 'ar/qa/bein/bein_sport_2_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['bein-3', 'BeIN SPORTS 3', 'ar/qa/bein/bein_sport_3_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['bein-4', 'BeIN SPORTS 4', 'ar/qa/bein/bein_sport_4_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['bein-5', 'BeIN SPORTS 5', 'ar/qa/bein/bein_sport_5_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['bein-6', 'BeIN SPORTS 6', 'ar/qa/bein/bein_sport_6_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['bein-7', 'BeIN SPORTS 7', 'ar/qa/bein/bein_sport_7_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['bein-8', 'BeIN SPORTS 8', 'ar/qa/bein/bein_sport_8_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['bein-9', 'BeIN SPORTS 9', 'ar/qa/bein/bein_sport_9_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['abu-dhabi-1', 'Abu Dhabi Sports 1 HD', 'ar/sa/admn/abu_dhabi_sports_1_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['abu-dhabi-2', 'Abu Dhabi Sports 2 HD', 'ar/sa/admn/abu_dhabi_sports_2_hd/tracks-v1a1/mono.ts.m3u8'],
+    ['thamanya-1', 'Thamanya 1', 'ar/sa/thamanya/thamanya_1hevc/index.m3u8'],
+    ['thamanya-2', 'Thamanya 2', 'ar/sa/thamanya/thamanya_2hevc/index.m3u8'],
+    ['thamanya-3', 'Thamanya 3', 'ar/sa/thamanya/thamanya_3hevc/index.m3u8'],
+    ['alkass-1', 'Alkass 1', 'ar/qa/alkass/alkass_1/tracks-v1a1/mono.ts.m3u8'],
+    ['aso-sport', 'ASO Sport', 'ku/ku/unit/aso_sport/tracks-v1a1/mono.ts.m3u8'],
+    ['falcon-eye-1', 'Falcon Eye 1', 'ku/ku/unit/falcone_1/tracks-v1a1/mono.ts.m3u8'],
+    ['falcon-eye-2', 'Falcon Eye 2', 'ku/ku/unit/falcone_2/tracks-v1a1/mono.ts.m3u8'],
+  ] as const).map(([id, name, path]): TvChannel => ({
+    id,
+    name,
+    group: 'Sports',
+    logo: ALWAN_SPORT_LOGO,
+    url: feed(path),
+    servers: [feed(path)],
+    secure: true,
+  })),
 ];
 
 export const extraChannels: TvChannel[] = [
