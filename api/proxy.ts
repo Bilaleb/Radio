@@ -119,8 +119,11 @@ export default async function handler(req: any, res: any) {
       Accept: '*/*',
     };
 
+    // A playlist is rewritten into a fresh document, so it is always fetched
+    // whole: forwarding the player's byte range would hand back a partial one
+    // that no player can parse. Segments keep the range so seeking works.
     const range = req.headers?.range;
-    if (range) headers.Range = String(range);
+    if (range && !targetUrl.includes('.m3u8')) headers.Range = String(range);
 
     const upstream = await fetch(targetUrl, { method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers });
     const contentType = upstream.headers.get('content-type') || '';
@@ -129,7 +132,7 @@ export default async function handler(req: any, res: any) {
 
     if (isManifest) {
       const text = await upstream.text();
-      res.status(upstream.status);
+      res.status(upstream.ok ? 200 : upstream.status);
       res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
       res.setHeader('Cache-Control', 'no-store');
       for (const [key, value] of Object.entries(CORS_HEADERS)) res.setHeader(key, value);

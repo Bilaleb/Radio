@@ -113,20 +113,25 @@ export default defineConfig({
               'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
               'Accept': '*/*',
             };
-            if (req.headers['range']) headers['Range'] = req.headers['range'];
+            // Playlists are fetched whole and rewritten, so their range is not
+            // forwarded; segments keep it so seeking works.
+            if (req.headers['range'] && !String(targetUrl).includes('.m3u8')) {
+              headers['Range'] = String(req.headers['range']);
+            }
 
             const upstream = await fetch(targetUrl, {
               method: req.method || 'GET',
               headers,
             });
-            res.statusCode = upstream.status;
             res.setHeader('Access-Control-Allow-Origin', '*');
             const contentType = upstream.headers.get('content-type') || '';
             if (contentType.includes('mpegurl') || contentType.includes('m3u8')) {
+              res.statusCode = upstream.ok ? 200 : upstream.status;
               res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
               const text = await upstream.text();
               res.end(rewriteManifest(text, targetUrl));
             } else {
+              res.statusCode = upstream.status;
               res.setHeader('Content-Type', contentType || 'application/octet-stream');
               const body = await upstream.arrayBuffer();
               res.end(new Uint8Array(body));
