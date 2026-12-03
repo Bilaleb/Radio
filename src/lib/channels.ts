@@ -165,17 +165,6 @@ export const alwanChannels: TvChannel[] = [
     secure: true,
   },
   {
-    id: 'alwan-ld',
-    name: 'ld sport chaker',
-    group: 'Alwan Sport',
-    logo: ALWAN_SPORT_LOGO,
-    url: proxied('https://183.giatvcdn.com/giatv/giatv-yusfstoreldsport2/yusfstoreldsport2/chunks.m3u8'),
-    servers: [
-      proxied('https://183.giatvcdn.com/giatv/giatv-yusfstoreldsport2/yusfstoreldsport2/chunks.m3u8'),
-    ],
-    secure: true,
-  },
-  {
     id: 'alwan-ava',
     name: 'AVA SPORT',
     group: 'Alwan Sport',
@@ -191,9 +180,12 @@ export const alwanChannels: TvChannel[] = [
     name: 'Iraqia Sport HD',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: mirror('http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/iq/unit/iraqia_sport_hd/index.m3u8'),
+    // The freedynamicdns feed declares its audio as private PES, which neither
+    // the native player nor hls.js can decode; this one plays directly.
+    url: 'https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8',
     servers: [
-      mirror('http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/iq/unit/iraqia_sport_hd/index.m3u8'),
+      'https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8',
+      mirror('http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/iq/unit/iraqia_sport_hd/tracks-v1a1/mono.ts.m3u8'),
     ],
     secure: true,
   },
@@ -211,9 +203,12 @@ export const alwanChannels: TvChannel[] = [
     ['bein-9', 'BeIN SPORTS 9', 'ar/qa/bein/bein_sport_9_hd/tracks-v1a1/mono.ts.m3u8'],
     ['abu-dhabi-1', 'Abu Dhabi Sports 1 HD', 'ar/sa/admn/abu_dhabi_sports_1_hd/tracks-v1a1/mono.ts.m3u8'],
     ['abu-dhabi-2', 'Abu Dhabi Sports 2 HD', 'ar/sa/admn/abu_dhabi_sports_2_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['thamanya-1', 'Thamanya 1', 'ar/sa/thamanya/thamanya_1hevc/index.m3u8'],
-    ['thamanya-2', 'Thamanya 2', 'ar/sa/thamanya/thamanya_2hevc/index.m3u8'],
-    ['thamanya-3', 'Thamanya 3', 'ar/sa/thamanya/thamanya_3hevc/index.m3u8'],
+    // The index.m3u8 masters point at fragmented-MP4 tracks that browsers
+    // reject while parsing, so these use the transport-stream playlist that
+    // plays natively.
+    ['thamanya-1', 'Thamanya 1', 'ar/sa/thamanya/thamanya_1hevc/tracks-v1a1/mono.ts.m3u8'],
+    ['thamanya-2', 'Thamanya 2', 'ar/sa/thamanya/thamanya_2hevc/tracks-v1a1/mono.ts.m3u8'],
+    ['thamanya-3', 'Thamanya 3', 'ar/sa/thamanya/thamanya_3hevc/tracks-v1a1/mono.ts.m3u8'],
     ['alkass-1', 'Alkass 1', 'ar/qa/alkass/alkass_1/tracks-v1a1/mono.ts.m3u8'],
     ['aso-sport', 'ASO Sport', 'ku/ku/unit/aso_sport/tracks-v1a1/mono.ts.m3u8'],
     ['falcon-eye-1', 'Falcon Eye 1', 'ku/ku/unit/falcone_1/tracks-v1a1/mono.ts.m3u8'],
