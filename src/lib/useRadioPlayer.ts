@@ -68,13 +68,13 @@ export function useRadioPlayer() {
       setMessage(null);
       setStatus('loading');
 
-      if (window.location.protocol === 'https:' && next.url.startsWith('http:')) {
-        setStatus('error');
-        setMessage(
-          'This station only offers an insecure HTTP stream, which browsers block on a secure page.',
-        );
-        return;
-      }
+      // Some stations are still published with http:// URLs. Most of those
+      // hosts serve the same stream over https, which a secure page requires,
+      // so the secure form is tried instead of refusing the station.
+      const streamUrl =
+        window.location.protocol === 'https:' && next.url.startsWith('http:')
+          ? `https://${next.url.slice('http://'.length)}`
+          : next.url;
 
       const start = async () => {
         if (next.hls) {
@@ -83,7 +83,7 @@ export function useRadioPlayer() {
           if (HlsPlayer.isSupported()) {
             const hls = new HlsPlayer({ enableWorker: true });
             hlsRef.current = hls;
-            hls.loadSource(next.url);
+            hls.loadSource(streamUrl);
             hls.attachMedia(element);
             hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
               if (data.fatal) {
@@ -92,10 +92,10 @@ export function useRadioPlayer() {
               }
             });
           } else {
-            element.src = next.url;
+            element.src = streamUrl;
           }
         } else {
-          element.src = next.url;
+          element.src = streamUrl;
         }
 
         if (token !== playToken.current) return;
@@ -103,7 +103,9 @@ export function useRadioPlayer() {
         element.muted = muted;
         void element.play().catch(() => {
           setStatus('error');
-          setMessage('Playback was blocked by the browser. Press play again to start the stream.');
+          setMessage(
+            'Playback was blocked by the browser. Press play again, or try another station.',
+          );
         });
       };
 

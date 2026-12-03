@@ -47,6 +47,8 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
 
     let hls: Hls | null = null;
     let cancelled = false;
+    let everPlayed = false;
+    let failureHandled = false;
 
     const fail = (text: string) => {
       if (cancelled) return;
@@ -58,7 +60,8 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
     // are often taken down without notice, so retrying the next source usually
     // keeps the channel playing instead of leaving the viewer with an error.
     const failOrNext = (text: string) => {
-      if (cancelled) return;
+      if (cancelled || failureHandled) return;
+      failureHandled = true;
       if (serverIndex < sources.length - 1) {
         setState('loading');
         setMessage('Trying another source…');
@@ -67,6 +70,23 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
       }
       fail(text);
     };
+
+    // hls.js reports its own fatal errors, while the native player (iOS Safari)
+    // only emits a media error, so both paths fail over from here, once.
+    const onVideoPlaying = () => {
+      everPlayed = true;
+    };
+    const onVideoError = () => {
+      if (cancelled) return;
+      if (hls && !everPlayed) return;
+      failOrNext(
+        everPlayed
+          ? 'The stream stopped. It may be offline or geo-restricted.'
+          : 'The stream could not be loaded. It may be offline or geo-restricted.',
+      );
+    };
+    video.addEventListener('playing', onVideoPlaying);
+    video.addEventListener('error', onVideoError);
 
     const start = async () => {
       let url = sourceUrl;
@@ -85,23 +105,26 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
         setStreamUrl(url);
       }
 
-      // SNRT manifests are token-signed, and a native player would drop the
+      // SNRT manifests are token-signed and a native player would drop the
       // token from nested playlists, so those channels always use hls.js.
-      // Safari's native HLS player is the most reliable path there, but hls.js
-      // is used whenever it reports support (Safari 17.1+ via ManagedMediaSource,
-      // plus other browsers) so the token can be attached to every request.
+      // Every other channel prefers the native player: iOS Safari has no
+      // MediaSource at all, and starting playback without awaiting the hls.js
+      // import keeps it inside the tap that opened the player.
       const nativeHls = Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
       const needHlsJs = channel.snrt || Boolean(tokenQuery);
+
+      if (!needHlsJs && nativeHls) {
+        video.src = url;
+        void video.play().catch(() => {
+          // iOS may still want a second tap; the native controls stay usable.
+        });
+        return;
+      }
 
       const { default: HlsPlayer } = await import('hls.js');
       if (cancelled) return;
 
-      // Prefer native HLS on Safari when no token handling is needed (hls.js
-      // cannot attach credentials to native requests anyway), otherwise use
-      // hls.js when it reports support, and finally fall back to native HLS.
-      if (!needHlsJs && nativeHls && 'ManagedMediaSource' in window) {
-        video.src = url;
-      } else if (HlsPlayer.isSupported()) {
+      if (HlsPlayer.isSupported()) {
         hls = new HlsPlayer({
           enableWorker: true,
           xhrSetup: tokenQuery
@@ -139,6 +162,8 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
 
     return () => {
       cancelled = true;
+      video.removeEventListener('playing', onVideoPlaying);
+      video.removeEventListener('error', onVideoError);
       hls?.destroy();
       video.removeAttribute('src');
       video.load();
@@ -243,20 +268,6 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
             playsInline
             poster={channel.logo?.startsWith('https:') ? channel.logo : undefined}
             onPlaying={() => setState('ready')}
-            onError={() => {
-              // Only a playing stream that stops is handled here; while it
-              // loads, hls.js reports the failure and moves to the next source.
-              if (state !== 'ready') return;
-              const sources = channel.servers?.length ? channel.servers : [channel.url];
-              if (serverIndex < sources.length - 1) {
-                setState('loading');
-                setMessage('Trying another source…');
-                setServerIndex((value) => value + 1);
-                return;
-              }
-              setState('error');
-              setMessage('The stream stopped. It may be offline or geo-restricted.');
-            }}
           />
 
           {state === 'loading' && (
