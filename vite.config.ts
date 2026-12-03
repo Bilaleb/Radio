@@ -2,6 +2,68 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const ALLOWED_HOSTS = [
+  'still-mouse-4f73.yusf-dara1000.workers.dev',
+  'tessss.yusf-dara1000.workers.dev',
+  'ancient-brook-4c40.jegr-jafr123.workers.dev',
+  'maten-tv-proxy.matenarif2.workers.dev',
+  'ameditv.ai.studio',
+  'lbgo.bozztv.com',
+  '183.bozztv.com',
+  '183.giatvcdn.com',
+  'streams.rooter.gg',
+  'prod-fastly-us-west-2.video.pscp.tv',
+  'df11.mp4.ir',
+  'dzfwdsyttejhrryw4t.freedynamicdns.net',
+];
+
+function isAllowedHostname(hostname: string): boolean {
+  return ALLOWED_HOSTS.some(
+    (host) => hostname === host || hostname.endsWith('.' + host),
+  );
+}
+
+function isAllowedUrl(urlStr: string): boolean {
+  try {
+    return isAllowedHostname(new URL(urlStr).hostname);
+  } catch {
+    return false;
+  }
+}
+
+function proxyUrl(targetUrl: string): string {
+  return '/api/proxy?url=' + encodeURIComponent(targetUrl);
+}
+
+function rewriteManifest(text: string, baseUrl: string): string {
+  // Rewrite absolute URIs, including ones inside tags such as keys and maps.
+  const absolute = text.replace(
+    /\b(https?:\/\/[^\s"'<>]+)\b/g,
+    (match: string) => {
+      if (match.includes('/api/proxy?url=')) return match;
+      return isAllowedUrl(match) ? proxyUrl(match) : match;
+    },
+  );
+
+  // Some mirrors return relative media URIs; resolve those against the stream
+  // URL so the browser still loads every segment through this proxy.
+  return absolute
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('/api/proxy')) {
+        return line;
+      }
+      try {
+        const resolved = new URL(trimmed, baseUrl).toString();
+        return isAllowedUrl(resolved) ? proxyUrl(resolved) : line;
+      } catch {
+        return line;
+      }
+    })
+    .join('\n');
+}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -16,46 +78,31 @@ export default defineConfig({
             res.end('Missing url parameter');
             return;
           }
+          if (!isAllowedUrl(targetUrl)) {
+            res.statusCode = 403;
+            res.end('URL not allowed');
+            return;
+          }
           try {
+            const headers: Record<string, string> = {
+              'Origin': 'https://alwanlive.stream',
+              'Referer': 'https://alwanlive.stream/',
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+              'Accept': '*/*',
+            };
+            if (req.headers['range']) headers['Range'] = req.headers['range'];
+
             const upstream = await fetch(targetUrl, {
               method: req.method || 'GET',
-              headers: {
-                'Origin': 'https://alwanlive.stream',
-                'Referer': 'https://alwanlive.stream/',
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-                'Accept': '*/*',
-              },
+              headers,
             });
             res.statusCode = upstream.status;
             res.setHeader('Access-Control-Allow-Origin', '*');
             const contentType = upstream.headers.get('content-type') || '';
-            const allowedHosts = [
-              'still-mouse-4f73.yusf-dara1000.workers.dev',
-              'tessss.yusf-dara1000.workers.dev',
-              'ancient-brook-4c40.jegr-jafr123.workers.dev',
-              'maten-tv-proxy.matenarif2.workers.dev',
-              'ameditv.ai.studio',
-              'lbgo.bozztv.com',
-              '183.giatvcdn.com',
-              'streams.rooter.gg',
-              'prod-fastly-us-west-2.video.pscp.tv',
-            ];
-            function isAllowed(urlStr: string): boolean {
-              try {
-                const u = new URL(urlStr);
-                return allowedHosts.some((h) => u.hostname === h || u.hostname.endsWith('.' + h));
-              } catch {
-                return false;
-              }
-            }
             if (contentType.includes('mpegurl') || contentType.includes('m3u8')) {
               res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
               const text = await upstream.text();
-              const rewritten = text.replace(/\b(https?:\/\/[^\s"'<>]+)\b/g, (m: string) => {
-                if (!isAllowed(m)) return m;
-                return '/api/proxy?url=' + encodeURIComponent(m);
-              });
-              res.end(rewritten);
+              res.end(rewriteManifest(text, targetUrl));
             } else {
               res.setHeader('Content-Type', contentType || 'application/octet-stream');
               const body = await upstream.arrayBuffer();

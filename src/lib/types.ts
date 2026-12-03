@@ -19,6 +19,8 @@ export type TvChannel = {
   group: string;
   logo?: string;
   url: string;
+  /** Fallback stream URLs tried in order when the primary source fails. */
+  servers?: string[];
   quality?: number;
   secure: boolean;
   /** SNRT streams need a playback token from Easybroadcast before they load. */

@@ -18,19 +18,28 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
   const [state, setState] = useState<State>('loading');
   const [message, setMessage] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [serverIndex, setServerIndex] = useState(0);
   const [streamUrl, setStreamUrl] = useState(channel.url);
   const [listOpen, setListOpen] = useState(false);
   const others = channels.filter((item) => item.id !== channel.id);
+
+  // Start again from the first source whenever the viewer picks a channel.
+  useEffect(() => {
+    setServerIndex(0);
+  }, [channel.id]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
+    const sources = channel.servers?.length ? channel.servers : [channel.url];
+    const sourceUrl = sources[Math.min(serverIndex, sources.length - 1)];
+
     setState('loading');
     setMessage('');
-    setStreamUrl(channel.url);
+    setStreamUrl(sourceUrl);
 
-    if (window.location.protocol === 'https:' && channel.url.startsWith('http:')) {
+    if (window.location.protocol === 'https:' && sourceUrl.startsWith('http:')) {
       setState('error');
       setMessage('This channel is only offered over insecure HTTP, which browsers block on a secure page.');
       return;
@@ -45,8 +54,22 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
       setMessage(text);
     };
 
+    // Move on to the next fallback source while one is left. Mirror workers
+    // are often taken down without notice, so retrying the next source usually
+    // keeps the channel playing instead of leaving the viewer with an error.
+    const failOrNext = (text: string) => {
+      if (cancelled) return;
+      if (serverIndex < sources.length - 1) {
+        setState('loading');
+        setMessage('Trying another source…');
+        setServerIndex((value) => value + 1);
+        return;
+      }
+      fail(text);
+    };
+
     const start = async () => {
-      let url = channel.url;
+      let url = sourceUrl;
       let tokenQuery = '';
 
       if (channel.snrt) {
@@ -93,11 +116,11 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
         hls.attachMedia(video);
         hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
           if (!data.fatal) return;
-          fail(
-            data.type === HlsPlayer.ErrorTypes.NETWORK_ERROR
-              ? 'The stream could not be reached. It may be offline, or limited to Morocco.'
-              : 'This stream cannot be played in this browser. Try another channel, or open the stream directly.',
-          );
+          if (data.type === HlsPlayer.ErrorTypes.NETWORK_ERROR) {
+            failOrNext('The stream could not be reached. It may be offline, or limited to Morocco.');
+          } else {
+            failOrNext('This stream cannot be played in this browser. Trying another source…');
+          }
         });
       } else if (nativeHls) {
         video.src = url;
@@ -120,7 +143,7 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
       video.removeAttribute('src');
       video.load();
     };
-  }, [channel, attempt]);
+  }, [channel, attempt, serverIndex]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -221,6 +244,16 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
             poster={channel.logo?.startsWith('https:') ? channel.logo : undefined}
             onPlaying={() => setState('ready')}
             onError={() => {
+              // Only a playing stream that stops is handled here; while it
+              // loads, hls.js reports the failure and moves to the next source.
+              if (state !== 'ready') return;
+              const sources = channel.servers?.length ? channel.servers : [channel.url];
+              if (serverIndex < sources.length - 1) {
+                setState('loading');
+                setMessage('Trying another source…');
+                setServerIndex((value) => value + 1);
+                return;
+              }
               setState('error');
               setMessage('The stream stopped. It may be offline or geo-restricted.');
             }}
@@ -230,7 +263,7 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
             <div className="video-overlay">
               <Logo src={channel.logo} name={channel.name} className="cinema-watermark" />
               <span className="spinner" aria-hidden="true" />
-              <p>Connecting to the stream…</p>
+              <p>{message || 'Connecting to the stream…'}</p>
             </div>
           )}
 
@@ -239,7 +272,14 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
               <strong>Stream unavailable</strong>
               <p>{message}</p>
               <div className="overlay-actions">
-                <button type="button" className="btn" onClick={() => setAttempt((value) => value + 1)}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setServerIndex(0);
+                    setAttempt((value) => value + 1);
+                  }}
+                >
                   Try again
                 </button>
                 <a className="btn ghost" href={streamUrl} target="_blank" rel="noreferrer">

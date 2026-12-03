@@ -1,72 +1,77 @@
-// Cloudflare Pages Function: proxy HLS stream requests to alwanlive.stream proxies
-// with the correct Origin/Referer headers so they work from our domain.
-// Also rewrites manifest URLs so segment requests also route through the proxy.
+// Cloudflare Pages Function: proxy HLS stream requests to the alwanlive.stream
+// mirrors with the correct Origin/Referer headers so they work from our domain.
+// Also rewrites the manifest URIs so segment requests also route through here.
 //
-// Proxy worker reliability status (from testing):
-//   still-mouse-4f73.yusf-dara1000.workers.dev - VERIFIED WORKING ✅
-//     - AVA SPORT (200 with CORS)
-//     - AVA SPORT test variants (200)
-//     - Iraqia Sport HD (200)
-//   lbgo.bozztv.com - UNRELIABLE ❌ (502 connection refused)
-//   ancient-brook-4c40 - UNRELIABLE ❌ (404 not found)
-//   maten-tv-proxy.matenarif2 - UNRELIABLE ❌ (404 not found)
-//   ameditv.ai.studio - UNRELIABLE ❌ (403 rejected)
-//   tessss.yusf-dara1000 - UNRELIABLE ❌ (403 even with Origin)
-//   rooter.gg, streams.rooter.gg - UNRELIABLE ❌ (404)
-//   183.giatvcdn.com - DIRECT (200, no proxy needed)
-//
-// The still-mouse-4f73 worker is the most reliable upstream. Other workers
-// may intermittently work but are controlled by third-party operators.
+// Mirrors verified from the app's own channelServers map:
+//   still-mouse-4f73.yusf-dara1000.workers.dev - answers only for
+//     Origin: https://alwanlive.stream (which this function sends) and serves
+//     the free BeIN feeds. It is the only mirror verified alive.
+//   183.giatvcdn.com - answers with Access-Control-Allow-Origin: *, so it can
+//     also be played directly without this proxy.
+//   lbgo.bozztv.com, tessss, ancient-brook, maten-tv-proxy, ameditv and
+//   rooter.gg are kept in the list for their occasional recoveries; most stay
+//   offline, which is why each channel lists several fallback sources.
 
-const PRIMARY_PROXY = 'still-mouse-4f73.yusf-dara1000.workers.dev';
-const FALLBACK_PROXIES = [
+const ALLOWED_HOSTS = [
+  'still-mouse-4f73.yusf-dara1000.workers.dev',
   'tessss.yusf-dara1000.workers.dev',
   'ancient-brook-4c40.jegr-jafr123.workers.dev',
   'maten-tv-proxy.matenarif2.workers.dev',
   'ameditv.ai.studio',
   'lbgo.bozztv.com',
-];
-
-const DIRECT_DOMAINS = [
+  '183.bozztv.com',
   '183.giatvcdn.com',
+  'streams.rooter.gg',
+  'prod-fastly-us-west-2.video.pscp.tv',
+  'df11.mp4.ir',
+  'dzfwdsyttejhrryw4t.freedynamicdns.net',
 ];
 
-// Check if a URL points to an allowed upstream proxy or direct domain
 function isAllowedHostname(hostname: string): boolean {
-  if (hostname === PRIMARY_PROXY) return true;
-  if (FALLBACK_PROXIES.some(fallback => hostname === fallback || hostname.endsWith('.' + fallback))) return true;
-  if (DIRECT_DOMAINS.some(direct => hostname === direct || hostname.endsWith('.' + direct))) return true;
-  return false;
+  return ALLOWED_HOSTS.some(
+    (host) => hostname === host || hostname.endsWith('.' + host),
+  );
 }
 
-// Build a proxy URL for a given upstream target
-function buildProxyUrl(targetUrl: string): string {
-  const encoded = encodeURIComponent(targetUrl);
-  return `/api/proxy?url=${encoded}`;
+function isAllowedUrl(urlStr: string): boolean {
+  try {
+    return isAllowedHostname(new URL(urlStr).hostname);
+  } catch {
+    return false;
+  }
 }
 
-// Rewrite absolute URLs in an HLS manifest to go through our proxy
+function proxyUrl(targetUrl: string): string {
+  return `/api/proxy?url=${encodeURIComponent(targetUrl)}`;
+}
+
 function rewriteManifest(text: string, baseUrl: string): string {
-  return text.replace(
-    /(https?:\\/\\/[^\\s"'>]+)/g,
-    (match: string) => {
-      // Don't rewrite if already goes through our proxy
+  // Rewrite absolute URIs, including ones inside tags such as keys and maps.
+  const absolute = text.replace(
+    /\b(https?:\/\/[^\s"'<>]+)\b/g,
+    (match) => {
       if (match.includes('/api/proxy?url=')) return match;
-
-      try {
-        const url = new URL(match);
-        // Rewrite any allowed upstream hostname to go through primary proxy
-        if (isAllowedHostname(url.hostname)) {
-          return buildProxyUrl(match);
-        }
-        // Keep direct giatvcdn URLs as-is (they work without proxy)
-        if (url.hostname === '183.giatvcdn.com') return match;
-      } catch {
-        // If we can't parse the URL, keep it as-is
-      }
-      return match;
+      return isAllowedUrl(match) ? proxyUrl(match) : match;
     },
   );
+
+  // Some mirrors return relative media URIs; resolve those against the stream
+  // URL so the browser still loads every segment through this proxy.
+  return absolute
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('/api/proxy')) {
+        return line;
+      }
+      try {
+        const resolved = new URL(trimmed, baseUrl).toString();
+        return isAllowedUrl(resolved) ? proxyUrl(resolved) : line;
+      } catch {
+        return line;
+      }
+    })
+    .join('\n');
 }
 
 export async function onRequest(context: any) {
@@ -91,58 +96,32 @@ export async function onRequest(context: any) {
     return new Response('Missing url parameter', { status: 400 });
   }
 
+  if (!isAllowedUrl(targetUrl)) {
+    return new Response('URL not allowed', { status: 403 });
+  }
+
   try {
-    // Parse the target URL to determine which proxy to use
-    const parsed = new URL(targetUrl);
-    const hostname = parsed.hostname;
+    const headers: Record<string, string> = {
+      'Origin': 'https://alwanlive.stream',
+      'Referer': 'https://alwanlive.stream/',
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Accept': '*/*',
+    };
+    const range = request.headers.get('Range');
+    if (range) headers['Range'] = range;
 
-    // Determine which proxy to use: primary first, then fallbacks
-    let proxyHostname = PRIMARY_PROXY;
-    if (!isAllowedHostname(hostname)) {
-      // Not a directly allowed host - try fallbacks
-      proxyHostname = FALLBACK_PROXIES[0]; // primary fallback
-    } else if (hostname === '183.giatvcdn.com') {
-      // Direct domain - use without proxy (no Origin/Referer needed)
-      proxyHostname = null; // null means "direct"
-    } else {
-      // Already an allowed host, use primary proxy
-      proxyHostname = PRIMARY_PROXY;
-    }
-
-    // Build the actual upstream URL to fetch
-    let upstreamUrl: string;
-    if (proxyHostname === null) {
-      // Direct fetch - no proxy needed
-      upstreamUrl = targetUrl;
-    } else {
-      // Build proxy URL for the target
-      // If target is already a proxy worker URL, use it directly;
-      // otherwise route through primary proxy
-      if (isAllowedHostname(hostname) && hostname !== PRIMARY_PROXY) {
-        // This is a fallback proxy - route through primary
-        upstreamUrl = `https://${PRIMARY_PROXY}/?url=${encodeURIComponent(targetUrl)}`;
-      } else {
-        // Primary proxy routes to the target
-        upstreamUrl = `https://${PRIMARY_PROXY}/?url=${encodeURIComponent(targetUrl)}`;
-      }
-    }
-
-    // Fetch from the upstream with correct headers
-    const upstreamResponse = await fetch(upstreamUrl, {
+    const upstreamResponse = await fetch(targetUrl, {
       method: request.method,
-      headers: {
-        'Origin': 'https://alwanlive.stream',
-        'Referer': 'https://alwanlive.stream/',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': '*/*',
-        'Range': request.headers.get('Range') || '',
-      },
+      headers,
     });
 
     const contentType = upstreamResponse.headers.get('content-type') || '';
-    const isManifest = contentType.includes('mpegurl') || contentType.includes('m3u8') || targetUrl.includes('.m3u8');
+    const isManifest =
+      contentType.includes('mpegurl') ||
+      contentType.includes('m3u8') ||
+      targetUrl.includes('.m3u8');
 
-    // Clone the response and add CORS headers
     const responseHeaders = new Headers(upstreamResponse.headers);
     responseHeaders.set('Access-Control-Allow-Origin', '*');
     responseHeaders.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
@@ -166,7 +145,6 @@ export async function onRequest(context: any) {
       headers: responseHeaders,
     });
   } catch (error) {
-    console.error('Proxy error:', error);
     return new Response(`Proxy error: ${error}`, { status: 502 });
   }
 }

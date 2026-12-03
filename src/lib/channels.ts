@@ -11,60 +11,61 @@ const AL_JAZEERA_LOGO = 'https://www.aljazeera.net/apple-touch-icon.png';
 const DW_LOGO =
   'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Deutsche_Welle_symbol_2012.svg/960px-Deutsche_Welle_symbol_2012.svg.png';
 const TWO_M_LOGO = 'https://upload.wikimedia.org/wikipedia/commons/2/29/2M_TV_logo.svg';
+const ALWAN_SPORT_LOGO = 'https://i.postimg.cc/2S324ZJM/photo-2026-11-25-16-50-49.jpg';
+
+/** Route a stream through our own CORS proxy, which adds the Origin/Referer headers. */
+const proxied = (url: string) => `/api/proxy?url=${encodeURIComponent(url)}`;
+
+/**
+ * A mirror worker that needs `Origin: https://alwanlive.stream` to answer.
+ * It proxies the inner private feed and is the only mirror verified alive.
+ */
+const mirror = (url: string) =>
+  proxied(`https://still-mouse-4f73.yusf-dara1000.workers.dev/?url=${url}`);
 
 /**
  * Alwan Sport channels from alwanlive.stream.
  *
- * These streams are served through proxy workers that require
- * Origin: https://alwanlive.stream and Referer: https://alwanlive.stream/
- * headers. Our Cloudflare Pages Function proxy (/api/proxy) adds these
- * headers automatically, enabling CORS access from our domain.
+ * The channel list and fallback servers mirror the `channelServers` map of the
+ * alwanlive.stream player itself: each channel tries its sources in order, so a
+ * mirror that was taken down simply hands over to the next one instead of
+ * leaving the viewer with a dead stream.
  *
- * IMPORTANT: ALWAN SPORT 1 uses a direct giatvcdn.com URL which works
- * without any proxy (returns HTTP 200 without Origin header required).
- * Other channels go through /api/proxy?url=... which our proxy function
- * forwards to upstream with the correct Origin/Referer headers and CORS.
- *
- * Verified working through proxy:
- *   - AVA SPORT via still-mouse-4f73 proxy (200 with CORS headers) ✅
- *   - Several AVA SPORT test variants via still-mouse proxy ✅
- *   - Iraqia Sport HD via still-mouse-4f73 proxy (200) ✅
- *
- * Channels whose upstream workers are unreliable or down:
- *   - ALWAN SPORT 1 direct giatvcdn.com (works without proxy)
- *   - ALWAN SPORT 2-8 via lbgo.bozztv, ancient-brook, maten-tv-proxy, ameditv (502/403/404)
- *   - NRT SPORT via rooter.gg (404)
- *   - ld sport chaker via giatvcdn (404)
- *
- * The +plus button lets users add custom playlist/channel URLs for any unavailable channels.
+ * The still-mouse mirror answers only for alwanlive.stream's Origin (our proxy
+ * supplies it) and serves the free BeIN feeds; `183.giatvcdn.com` answers with
+ * `Access-Control-Allow-Origin: *`, so it can be played directly.
  */
-const ALWAN_SPORT_LOGO = 'https://i.postimg.cc/2S324ZJM/photo-2026-11-25-16-50-49.jpg';
+const BEIN = (n: number) =>
+  `http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/qa/bein/bein_sport_${n}_hd/tracks-v1a1/mono.ts.m3u8`;
 
-/**
- * Alwan Sport channels from alwanlive.stream — curated HLS feeds.
- * ALWAN SPORT 1 uses a direct giatvcdn.com URL (verified 200, no proxy needed).
- * Channels marked with /api/proxy?url=... go through our Cloudflare proxy that
- * adds Origin: https://alwanlive.stream and Referer: https://alwanlive.stream/
- * headers, enabling CORS access from our domain. The still-mouse-4f73 proxy
- * is the most reliable upstream worker tested.
- */
 export const alwanChannels: TvChannel[] = [
-  // ALWAN SPORT 1: direct giatvcdn.com URL (verified 200, no proxy needed)
   {
     id: 'alwan-1',
     name: 'ALWAN SPORT 1',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
     url: 'https://183.giatvcdn.com/giatv/giatv-yusfstorea2/yusfstorea2/chunks.m3u8',
+    servers: [
+      'https://183.giatvcdn.com/giatv/giatv-yusfstorea2/yusfstorea2/chunks.m3u8',
+      mirror(BEIN(1)),
+      proxied('https://183.bozztv.com/giatv/giatv-avasoport/avasoport/playlist.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/ssh101/yusfstorenrtspo/chunks.m3u8?lb_backend_hint=6'),
+    ],
     secure: true,
   },
-  // Other channels: go through Cloudflare proxy
   {
     id: 'alwan-2',
     name: 'ALWAN SPORT 2',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://lbgo.bozztv.com/ssh101/ssh101/yusfdara1371523/chunks.m3u8',
+    url: mirror(BEIN(2)),
+    servers: [
+      mirror(BEIN(2)),
+      proxied('https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/ssh101/avasport123/chunks.m3u8'),
+      proxied('https://ameditv.ai.studio/api/proxy?url=https://blcco.linkip.org/live/3460_.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan6websitealwanlive6/chunks.m3u8'),
+    ],
     secure: true,
   },
   {
@@ -72,7 +73,13 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 3',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://lbgo.bozztv.com/ssh101/ssh101/yusfdara1371524/chunks.m3u8',
+    url: mirror(BEIN(3)),
+    servers: [
+      mirror(BEIN(3)),
+      proxied('https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan3websitealwanlive2/chunks.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/live/biner-zaxo/playlist.m3u8'),
+    ],
     secure: true,
   },
   {
@@ -80,7 +87,13 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 4',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://lbgo.bozztv.com/ssh101/ssh101/avasport123/chunks.m3u8',
+    url: mirror(BEIN(4)),
+    servers: [
+      mirror(BEIN(4)),
+      proxied('https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan4websitealwanlive2/chunks.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/live/biner-zaxo/playlist.m3u8'),
+    ],
     secure: true,
   },
   {
@@ -88,7 +101,14 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 5',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://ancient-brook-4c40.jegr-jafr123.workers.dev/proxy?url=https://prod-fastly-us-west-2.video.pscp.tv/Transcoding/v1/hls/c0SRpXiS7CTLEugVirw4otUVSV_spbkA5-jnYTmpA4sUuTFWYcWwI7jQ5IYhFP5LXKkQ4zasZn74-x8Wv0FZYg/transcode/us-west-2/periscope-replay-direct-prod-us-west-2-public/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsInZlcnNpb24iOiIyIn0.eyJFbmNvZGVyU2V0dGluZyI6ImVuY29kZXJfc2V0dGluZ183MjBwMzBfMTAiLCJIZWlnaHQiOjcyMCwiS2JwcyI6Mjc1MCwiV2lkdGgiOjEyODB9.ldktM4fCFRfkP4ZEBfZPKtlAUNAcTPkoz994YJAzWpE/dynamic_playlist.m3u8?type=live',
+    url: mirror(BEIN(5)),
+    servers: [
+      mirror(BEIN(5)),
+      proxied('https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan5websitealwanlive5/chunks.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan5websitealwanlive2/chunks.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/live/biner-zaxo/playlist.m3u8'),
+    ],
     secure: true,
   },
   {
@@ -96,7 +116,13 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 6',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://ancient-brook-4c40.jegr-jafr123.workers.dev/proxy?url=https://prod-fastly-us-west-2.video.pscp.tv/Transcoding/v1/hls/piCwtvWjqmtjEd1lF4U6kytw9PxvDsP5S4JIDFqzxLIok4YP-abtPQQ-5jFjBjj9ot-5A8RIJh3asFdP80HjQ/transcode/us-west-2/periscope-replay-direct-prod-us-west-2-public/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsInZlcnNpb24iOiIyIn0.eyJFbmNvZGVyU2V0dGluZyI6ImVuY29kZXJfc2V0dGluZ183MjBwMzBfMTAiLCJIZWlnaHQiOjcyMCwiS2JwcyI6Mjc1MCwiV2lkdGgiOjEyODB9.ldktM4fCFRfkP4ZEBfZPKtlAUNAcTPkoz994YJAzWpE/dynamic_playlist.m3u8?type=live',
+    url: mirror(BEIN(6)),
+    servers: [
+      mirror(BEIN(6)),
+      proxied('https://nawxxxxxxxxxxxxxxxxxxxx.yusf-dara1000.workers.dev/falcone1/index.m3u8'),
+      proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan6websitealwanlive6/chunks.m3u8'),
+      proxied('https://hidden-water-bf2b.emana-ahmad11-eeb.workers.dev/playlist.m3u8?url=https://ok.ru/video/17384839782073'),
+    ],
     secure: true,
   },
   {
@@ -104,7 +130,11 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 7',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://maten-tv-proxy.matenarif2.workers.dev/playlist.m3u8?url=https://ok.ru/video/16523148860981',
+    url: mirror(BEIN(7)),
+    servers: [
+      mirror(BEIN(7)),
+      proxied('https://nawxxxxxxxxxxxxxxxxxxxx.yusf-dara1000.workers.dev/falcone1/index.m3u8'),
+    ],
     secure: true,
   },
   {
@@ -112,7 +142,11 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 8',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://ameditv.ai.studio/api/proxy?url=https://prod-fastly-us-west-2.video.pscp.tv/Transcoding/v1/hls/cZvRNpyhu0XHzkGqKKaJzIqadoXMIDs4usw58wXS90tf1_eUQ9UHD2lb0w4e0oMssvI0QAUSy_mS-GsGyrqlow/transcode/us-west-2/periscope-replay-direct-prod-us-west-2-public/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsInZlcnNpb24iOiIyIn0.eyJFbmNvZGVyU2V0dGluZyI6ImVuY29kZXJfc2V0dGluZ18xMDgwcDMwXzEwIiwiSGVpZ2h0IjoxMDgwLCJLYnBzIjo1NTAwLCJXaWR0aCI6MTkyMH0.OImMZabKYJ0cs9CnIapU-4aBk6KNBiJxi1hh-6l4BZ4/dynamic_delta.m3u8?type=live',
+    url: mirror(BEIN(9)),
+    servers: [
+      mirror(BEIN(9)),
+      proxied('https://ameditv.ai.studio/api/proxy?url=https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
+    ],
     secure: true,
   },
   {
@@ -120,7 +154,10 @@ export const alwanChannels: TvChannel[] = [
     name: 'NRT SPORT',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://streams.rooter.gg/hls/db2caa46259e519b3763af9390b2aa0a/hd720.m3u8',
+    url: mirror('https://183.giatvcdn.com/giatv/giatv-avasporttestkrdtv4/avasporttestkrdtv4/chunks.m3u8'),
+    servers: [
+      mirror('https://183.giatvcdn.com/giatv/giatv-avasporttestkrdtv4/avasporttestkrdtv4/chunks.m3u8'),
+    ],
     secure: true,
   },
   {
@@ -128,7 +165,10 @@ export const alwanChannels: TvChannel[] = [
     name: 'ld sport chaker',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://183.giatvcdn.com/giatv/giatv-yusfstoreldsport2/yusfstoreldsport2/chunks.m3u8',
+    url: proxied('https://183.giatvcdn.com/giatv/giatv-yusfstoreldsport2/yusfstoreldsport2/chunks.m3u8'),
+    servers: [
+      proxied('https://183.giatvcdn.com/giatv/giatv-yusfstoreldsport2/yusfstoreldsport2/chunks.m3u8'),
+    ],
     secure: true,
   },
   {
@@ -136,7 +176,10 @@ export const alwanChannels: TvChannel[] = [
     name: 'AVA SPORT',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://still-mouse-4f73.yusf-dara1000.workers.dev/?url=https://183.giatvcdn.com/giatv/giatv-yusfstoreavasport/yusfstoreavasport/chunks.m3u8',
+    url: mirror('https://183.giatvcdn.com/giatv/giatv-yusfstoreavasport/yusfstoreavasport/chunks.m3u8'),
+    servers: [
+      mirror('https://183.giatvcdn.com/giatv/giatv-yusfstoreavasport/yusfstoreavasport/chunks.m3u8'),
+    ],
     secure: true,
   },
   {
@@ -144,7 +187,10 @@ export const alwanChannels: TvChannel[] = [
     name: 'Iraqia Sport HD',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: '/api/proxy?url=https://still-mouse-4f73.yusf-dara1000.workers.dev/?url=http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/iq/unit/iraqia_sport_hd/index.m3u8',
+    url: mirror('http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/iq/unit/iraqia_sport_hd/index.m3u8'),
+    servers: [
+      mirror('http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/iq/unit/iraqia_sport_hd/index.m3u8'),
+    ],
     secure: true,
   },
 ];
@@ -222,7 +268,7 @@ export const extraChannels: TvChannel[] = [
  * HTTP-only or block cross-origin requests, MBC 5 answers 403 and CNA is
  * geo-restricted.
  */
-const BLOCKED_NAMES = [/^2m$/, /^2m monde$/, /^mbc 5\\b/, /^cna\\b/];
+const BLOCKED_NAMES = [/^2m$/, /^2m monde$/, /^mbc 5\b/, /^cna\b/];
 
 export function isBlockedChannel(channel: TvChannel) {
   // A plain-HTTP stream can never load on the secure page, so hide those too.
