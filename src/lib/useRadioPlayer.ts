@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type Hls from 'hls.js';
+import { radioProxyUrl } from './streamProxy';
 import type { RadioStation } from './types';
 
 export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
@@ -68,13 +69,11 @@ export function useRadioPlayer() {
       setMessage(null);
       setStatus('loading');
 
-      // Some stations are still published with http:// URLs. Most of those
-      // hosts serve the same stream over https, which a secure page requires,
-      // so the secure form is tried instead of refusing the station.
-      const streamUrl =
-        window.location.protocol === 'https:' && next.url.startsWith('http:')
-          ? `https://${next.url.slice('http://'.length)}`
-          : next.url;
+      // HLS stations go straight to hls.js. A plain stream that is only
+      // published over http:// cannot play on a secure page, so it is relayed
+      // through the radio proxy instead of guessing at an https:// form that
+      // only some hosts actually serve.
+      const streamUrl = next.hls || next.secure ? next.url : radioProxyUrl(next.url);
 
       const start = async () => {
         if (next.hls) {
@@ -180,6 +179,56 @@ export function useRadioPlayer() {
       return next;
     });
   }, []);
+
+  // The lock screen shows a "Now Playing" sheet on iOS and the media keys on
+  // a desktop; without these handlers its buttons did nothing.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    const session = navigator.mediaSession;
+
+    const resume = () => {
+      const element = audioRef.current;
+      if (!element || !station) return;
+      setMessage(null);
+      setStatus('loading');
+      void element.play().catch(() => {
+        setStatus('error');
+        setMessage('Playback failed. Try another station.');
+      });
+    };
+    const pause = () => {
+      audioRef.current?.pause();
+      setStatus('paused');
+    };
+
+    try {
+      session.setActionHandler('play', resume);
+      session.setActionHandler('pause', pause);
+      session.setActionHandler('stop', stop);
+    } catch {
+      // Older browsers support only a few of the actions.
+    }
+
+    return () => {
+      try {
+        session.setActionHandler('play', null);
+        session.setActionHandler('pause', null);
+        session.setActionHandler('stop', null);
+      } catch {
+        // Ignore: the handlers are being replaced anyway.
+      }
+    };
+  }, [station, stop]);
+
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.playbackState =
+      status === 'playing' || status === 'loading'
+        ? 'playing'
+        : status === 'paused'
+          ? 'paused'
+          : 'none';
+  }, [status]);
 
   return { station, status, message, volume, muted, play, toggle, stop, changeVolume, toggleMute };
 }

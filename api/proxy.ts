@@ -3,84 +3,18 @@
 //
 // It relays the HLS mirrors with the Origin/Referer they require and rewrites
 // every manifest URI (absolute or relative) so segments route back through here.
+// The allowlist and rewriting live in src/lib/streamProxy.ts, which the dev
+// server also imports, so a channel can never work locally and fail in
+// production because only one of the two lists was updated.
 
 import { Readable } from 'node:stream';
-
-const ALLOWED_HOSTS = [
-  'still-mouse-4f73.yusf-dara1000.workers.dev',
-  'tessss.yusf-dara1000.workers.dev',
-  'ancient-brook-4c40.jegr-jafr123.workers.dev',
-  'maten-tv-proxy.matenarif2.workers.dev',
-  'ameditv.ai.studio',
-  'lbgo.bozztv.com',
-  '183.bozztv.com',
-  '183.giatvcdn.com',
-  'streams.rooter.gg',
-  'prod-fastly-us-west-2.video.pscp.tv',
-  'df11.mp4.ir',
-  'dzfwdsyttejhrryw4t.freedynamicdns.net',
-  'imn-live.esite-lab.com',
-];
-
-function isAllowedHostname(hostname: string): boolean {
-  return ALLOWED_HOSTS.some((host) => hostname === host || hostname.endsWith('.' + host));
-}
-
-function isAllowedUrl(urlStr: string): boolean {
-  try {
-    return isAllowedHostname(new URL(urlStr).hostname);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Some feeds only serve their segments to requests carrying their own site's
- * referrer, so pick the headers per host instead of using one for everything.
- */
-const REFERRERS: Record<string, { origin: string; referer: string }> = {
-  'imn-live.esite-lab.com': { origin: 'https://imn.iq', referer: 'https://imn.iq/' },
-};
-
-function browserHeaders(targetUrl: string) {
-  let hostname = '';
-  try {
-    hostname = new URL(targetUrl).hostname.toLowerCase();
-  } catch {
-    // Fall through to the default referrer.
-  }
-  for (const [host, headers] of Object.entries(REFERRERS)) {
-    if (hostname === host || hostname.endsWith('.' + host)) return headers;
-  }
-  return { origin: 'https://alwanlive.stream', referer: 'https://alwanlive.stream/' };
-}
-
-function proxyUrl(targetUrl: string): string {
-  return `/api/proxy?url=${encodeURIComponent(targetUrl)}`;
-}
-
-function rewriteManifest(text: string, baseUrl: string): string {
-  const absolute = text.replace(/\b(https?:\/\/[^\s"'<>]+)\b/g, (match) => {
-    if (match.includes('/api/proxy?url=')) return match;
-    return isAllowedUrl(match) ? proxyUrl(match) : match;
-  });
-
-  return absolute
-    .split('\n')
-    .map((line) => {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('/api/proxy')) {
-        return line;
-      }
-      try {
-        const resolved = new URL(trimmed, baseUrl).toString();
-        return isAllowedUrl(resolved) ? proxyUrl(resolved) : line;
-      } catch {
-        return line;
-      }
-    })
-    .join('\n');
-}
+import {
+  browserHeaders,
+  isAllowedUrl,
+  isForeignClient,
+  proxyUrl,
+  rewriteManifest,
+} from '../src/lib/streamProxy';
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -88,7 +22,10 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Headers': 'Origin, Referer, Content-Type, Range',
 };
 
-export const config = { maxDuration: 30 };
+/** Segment names are unique per live window, so they can be cached briefly. */
+const SEGMENT_CACHE = 'public, max-age=15, s-maxage=15, immutable';
+
+export const config = { maxDuration: 60 };
 
 export default async function handler(req: any, res: any) {
   if (req.method === 'OPTIONS') {
@@ -105,6 +42,16 @@ export default async function handler(req: any, res: any) {
   }
   if (!isAllowedUrl(targetUrl)) {
     res.status(403).send('URL not allowed');
+    return;
+  }
+  if (
+    isForeignClient({
+      referer: req.headers?.referer,
+      origin: req.headers?.origin,
+      host: req.headers?.host,
+    })
+  ) {
+    res.status(403).send('This proxy only serves televasty');
     return;
   }
 
@@ -124,7 +71,14 @@ export default async function handler(req: any, res: any) {
     const range = req.headers?.range;
     if (range && !targetUrl.includes('.m3u8')) headers.Range = String(range);
 
-    const upstream = await fetch(targetUrl, { method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers });
+    const upstream = await fetch(targetUrl, {
+      method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+      headers,
+    });
+    if (!upstream.ok) {
+      console.error(`[proxy] ${upstream.status} from ${new URL(targetUrl).hostname}`);
+    }
+
     const contentType = upstream.headers.get('content-type') || '';
     const isManifest =
       contentType.includes('mpegurl') || contentType.includes('m3u8') || targetUrl.includes('.m3u8');
@@ -141,6 +95,7 @@ export default async function handler(req: any, res: any) {
 
     res.status(upstream.status);
     res.setHeader('Content-Type', contentType || 'application/octet-stream');
+    res.setHeader('Cache-Control', upstream.ok ? SEGMENT_CACHE : 'no-store');
     for (const [key, value] of Object.entries(CORS_HEADERS)) res.setHeader(key, value);
     const length = upstream.headers.get('content-length');
     if (length) res.setHeader('Content-Length', length);
@@ -155,6 +110,7 @@ export default async function handler(req: any, res: any) {
     }
     Readable.fromWeb(upstream.body as any).pipe(res);
   } catch (error) {
+    console.error(`[proxy] failed ${String(error)}`);
     res.status(502).send(`Proxy error: ${error}`);
   }
 }

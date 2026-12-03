@@ -1,18 +1,27 @@
 import Logo from './Logo';
+import { healthFor, type Health } from '../lib/health';
 import type { TvChannel } from '../lib/types';
 
 type Props = {
   channels: TvChannel[];
   favoriteIds: string[];
+  health?: Health | null;
   onSelect: (channel: TvChannel) => void;
   onToggleFavorite: (id: string) => void;
 };
 
-export default function TvGrid({ channels, favoriteIds, onSelect, onToggleFavorite }: Props) {
+export default function TvGrid({
+  channels,
+  favoriteIds,
+  health,
+  onSelect,
+  onToggleFavorite,
+}: Props) {
   return (
     <div className="grid tv-grid">
       {channels.map((channel) => {
         const favorite = favoriteIds.includes(channel.id);
+        const down = healthFor(health ?? null, channel.id)?.state === 'down';
         return (
           <article
             key={channel.id}
@@ -36,9 +45,9 @@ export default function TvGrid({ channels, favoriteIds, onSelect, onToggleFavori
                   </svg>
                 </span>
               </div>
-              <span className="live-tag">
+              <span className={`live-tag${down ? ' is-down' : ''}`}>
                 <span className="live-dot" />
-                Live
+                {down ? 'Down' : 'Live'}
               </span>
               <button
                 type="button"

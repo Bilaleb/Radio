@@ -67,7 +67,6 @@ export const alwanChannels: TvChannel[] = [
       mirror(BEIN(2)),
       proxied('https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/avasport123/chunks.m3u8'),
-      proxied('https://ameditv.ai.studio/api/proxy?url=https://blcco.linkip.org/live/3460_.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan6websitealwanlive6/chunks.m3u8'),
     ],
     secure: true,
@@ -122,10 +121,11 @@ export const alwanChannels: TvChannel[] = [
     logo: ALWAN_SPORT_LOGO,
     url: mirror(BEIN(6)),
     servers: [
+      // The other mirrors these channels listed pointed at placeholder or
+      // third-party hosts the proxy refuses, so they are gone rather than
+      // failing over to a source that can never load.
       mirror(BEIN(6)),
-      proxied('https://nawxxxxxxxxxxxxxxxxxxxx.yusf-dara1000.workers.dev/falcone1/index.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan6websitealwanlive6/chunks.m3u8'),
-      proxied('https://hidden-water-bf2b.emana-ahmad11-eeb.workers.dev/playlist.m3u8?url=https://ok.ru/video/17384839782073'),
     ],
     secure: true,
   },
@@ -137,7 +137,6 @@ export const alwanChannels: TvChannel[] = [
     url: mirror(BEIN(7)),
     servers: [
       mirror(BEIN(7)),
-      proxied('https://nawxxxxxxxxxxxxxxxxxxxx.yusf-dara1000.workers.dev/falcone1/index.m3u8'),
     ],
     secure: true,
   },

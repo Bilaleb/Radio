@@ -5,11 +5,17 @@ import PlayerBar from './components/PlayerBar';
 import RadioGrid from './components/RadioGrid';
 import TvGrid from './components/TvGrid';
 import TvPlayer from './components/TvPlayer';
+import { useAppUpdate } from './lib/appUpdate';
+import { useHealth } from './lib/health';
 import { useFavorites, useInstallPrompt, useRadioStations, useTvChannels } from './lib/hooks';
 import { useRadioPlayer } from './lib/useRadioPlayer';
 import type { RadioStation, TvChannel } from './lib/types';
 
 type Tab = 'tv' | 'radio';
+
+/** Groups that both list live sport, offered together as one chip. */
+const SPORT_GROUPS = ['Sports', 'Alwan Sport'];
+const ALL_SPORTS = 'all sports';
 
 function initialTab(): Tab {
   return new URLSearchParams(window.location.search).get('tab') === 'radio' ? 'radio' : 'tv';
@@ -59,6 +65,8 @@ export default function App() {
   const radioFavorites = useFavorites('radio');
   const player = useRadioPlayer();
   const install = useInstallPrompt();
+  const health = useHealth();
+  const update = useAppUpdate();
 
   useEffect(() => {
     setCategory('All');
@@ -68,7 +76,9 @@ export default function App() {
 
   const categories = useMemo(() => {
     if (tab === 'tv') {
-      return ['All', ...new Set(tv.channels.map((channel) => channel.group))];
+      const groups = [...new Set(tv.channels.map((channel) => channel.group))];
+      const allSports = SPORT_GROUPS.every((group) => groups.includes(group));
+      return ['All', ...(allSports ? [ALL_SPORTS] : []), ...groups];
     }
 
     const counts = new Map<string, number>();
@@ -96,7 +106,11 @@ export default function App() {
   const visibleChannels = useMemo(() => {
     return tv.channels.filter((channel) => {
       if (onlyFavorites && !tvFavoriteIds.includes(channel.id)) return false;
-      if (category !== 'All' && channel.group !== category) return false;
+      if (category === ALL_SPORTS) {
+        if (!SPORT_GROUPS.includes(channel.group)) return false;
+      } else if (category !== 'All' && channel.group !== category) {
+        return false;
+      }
       if (!search) return true;
       return `${channel.name} ${channel.group}`.toLowerCase().includes(search);
     });
@@ -146,6 +160,15 @@ export default function App() {
         onInstall={install.install}
         onShowGuide={() => setGuideOpen(true)}
       />
+
+      {update.ready && (
+        <div className="update-bar" role="status">
+          <p>A new version of televasty is ready.</p>
+          <button type="button" className="btn" onClick={update.apply}>
+            Reload
+          </button>
+        </div>
+      )}
 
       <main className="content">
         <section className="intro">
@@ -250,6 +273,7 @@ export default function App() {
           <TvGrid
             channels={visibleChannels}
             favoriteIds={tvFavoriteIds}
+            health={health}
             onSelect={handleTvSelect}
             onToggleFavorite={tvFavorites.toggle}
           />
@@ -287,6 +311,7 @@ export default function App() {
               How to add televasty to your home screen
             </button>
           </p>
+          <p className="foot-version">Build {__BUILD_ID__}</p>
         </footer>
       </main>
 
@@ -310,6 +335,7 @@ export default function App() {
         <TvPlayer
           channel={activeChannel}
           channels={tv.channels}
+          health={health}
           onSelect={(channel) => {
             player.stop();
             setActiveChannel(channel);

@@ -1,151 +1,131 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import {
+  browserHeaders,
+  isAllowedRadioUrl,
+  isAllowedUrl,
+  isForeignClient,
+  isPublicHttpUrl,
+  rewriteCustomManifest,
+  rewriteManifest,
+} from './src/lib/streamProxy';
 
-const ALLOWED_HOSTS = [
-  'still-mouse-4f73.yusf-dara1000.workers.dev',
-  'tessss.yusf-dara1000.workers.dev',
-  'ancient-brook-4c40.jegr-jafr123.workers.dev',
-  'maten-tv-proxy.matenarif2.workers.dev',
-  'ameditv.ai.studio',
-  'lbgo.bozztv.com',
-  '183.bozztv.com',
-  '183.giatvcdn.com',
-  'streams.rooter.gg',
-  'prod-fastly-us-west-2.video.pscp.tv',
-  'df11.mp4.ir',
-  'dzfwdsyttejhrryw4t.freedynamicdns.net',
-  'imn-live.esite-lab.com',
-];
+type Guard = (url: string) => boolean;
+type Rewriter = (text: string, baseUrl: string) => string;
 
-function isAllowedHostname(hostname: string): boolean {
-  return ALLOWED_HOSTS.some(
-    (host) => hostname === host || hostname.endsWith('.' + host),
-  );
-}
+/** Shows the same rewrites and headers as the deployed function it mirrors. */
+function devProxy(allowed: Guard, rewrite: Rewriter = rewriteManifest) {
+  return (req: any, res: any) => {
+    const url = new URL(req.url || '', 'http://localhost');
+    const targetUrl = url.searchParams.get('url');
+    if (!targetUrl) {
+      res.statusCode = 400;
+      res.end('Missing url parameter');
+      return;
+    }
+    if (!allowed(targetUrl)) {
+      res.statusCode = 403;
+      res.end('URL not allowed');
+      return;
+    }
+    if (
+      isForeignClient({
+        referer: req.headers?.referer,
+        origin: req.headers?.origin,
+        host: req.headers?.host,
+      })
+    ) {
+      res.statusCode = 403;
+      res.end('This proxy only serves televasty');
+      return;
+    }
 
-function isAllowedUrl(urlStr: string): boolean {
-  try {
-    return isAllowedHostname(new URL(urlStr).hostname);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Some feeds only serve their segments to requests carrying their own site's
- * referrer, so pick the headers per host instead of using one for everything.
- */
-const REFERRERS: Record<string, { origin: string; referer: string }> = {
-  'imn-live.esite-lab.com': { origin: 'https://imn.iq', referer: 'https://imn.iq/' },
-};
-
-function browserHeaders(targetUrl: string) {
-  let hostname = '';
-  try {
-    hostname = new URL(targetUrl).hostname.toLowerCase();
-  } catch {
-    // Fall through to the default referrer.
-  }
-  for (const [host, headers] of Object.entries(REFERRERS)) {
-    if (hostname === host || hostname.endsWith('.' + host)) return headers;
-  }
-  return { origin: 'https://alwanlive.stream', referer: 'https://alwanlive.stream/' };
-}
-
-function proxyUrl(targetUrl: string): string {
-  return '/api/proxy?url=' + encodeURIComponent(targetUrl);
-}
-
-function rewriteManifest(text: string, baseUrl: string): string {
-  // Rewrite absolute URIs, including ones inside tags such as keys and maps.
-  const absolute = text.replace(
-    /\b(https?:\/\/[^\s"'<>]+)\b/g,
-    (match: string) => {
-      if (match.includes('/api/proxy?url=')) return match;
-      return isAllowedUrl(match) ? proxyUrl(match) : match;
-    },
-  );
-
-  // Some mirrors return relative media URIs; resolve those against the stream
-  // URL so the browser still loads every segment through this proxy.
-  return absolute
-    .split('\n')
-    .map((line) => {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('/api/proxy')) {
-        return line;
-      }
+    void (async () => {
       try {
-        const resolved = new URL(trimmed, baseUrl).toString();
-        return isAllowedUrl(resolved) ? proxyUrl(resolved) : line;
-      } catch {
-        return line;
+        const browser = browserHeaders(targetUrl);
+        const headers: Record<string, string> = {
+          Origin: browser.origin,
+          Referer: browser.referer,
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          Accept: '*/*',
+        };
+        // Playlists are fetched whole and rewritten; segments keep the range.
+        if (req.headers?.range && !targetUrl.includes('.m3u8')) {
+          headers.Range = String(req.headers.range);
+        }
+
+        const upstream = await fetch(targetUrl, {
+          method: req.method || 'GET',
+          headers,
+        });
+        res.setHeader('Access-Control-Allow-Origin', '*');
+
+        const contentType = upstream.headers.get('content-type') || '';
+        const isManifest =
+          contentType.includes('mpegurl') || contentType.includes('m3u8') || targetUrl.includes('.m3u8');
+
+        if (isManifest) {
+          const text = await upstream.text();
+          res.statusCode = upstream.ok ? 200 : upstream.status;
+          res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(rewrite(text, targetUrl));
+          return;
+        }
+
+        res.statusCode = upstream.status;
+        res.setHeader('Content-Type', contentType || 'application/octet-stream');
+        res.setHeader('Cache-Control', upstream.ok ? 'public, max-age=15' : 'no-store');
+        // Streamed, not buffered: a live radio stream never ends, and even a
+        // segment should not have to fit in memory before it is sent.
+        if (!upstream.body) {
+          res.end();
+          return;
+        }
+        const reader = upstream.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          res.write(value);
+        }
+        res.end();
+      } catch (error) {
+        res.statusCode = 502;
+        res.end(`Proxy error: ${error}`);
       }
-    })
-    .join('\n');
+    })();
+  };
+}
+
+function proxyPlugin(): Plugin {
+  return {
+    name: 'televasty-proxy-dev',
+    configureServer(server) {
+      server.middlewares.use('/api/proxy', devProxy(isAllowedUrl));
+      server.middlewares.use('/api/custom', devProxy(isPublicHttpUrl, rewriteCustomManifest));
+      server.middlewares.use('/api/radio', devProxy(isAllowedRadioUrl));
+    },
+  };
 }
 
 export default defineConfig({
+  define: {
+    // Shown in the footer and in every bug report, so a cached bundle can be
+    // recognised at a glance instead of being mistaken for a broken deploy.
+    __BUILD_ID__: JSON.stringify(
+      new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '.'),
+    ),
+  },
   plugins: [
     react(),
-    {
-      name: 'alwan-proxy-dev',
-      configureServer(server) {
-        server.middlewares.use('/api/proxy', async (req: any, res: any) => {
-          const url = new URL(req.url || '', 'http://localhost');
-          const targetUrl = url.searchParams.get('url');
-          if (!targetUrl) {
-            res.statusCode = 400;
-            res.end('Missing url parameter');
-            return;
-          }
-          if (!isAllowedUrl(targetUrl)) {
-            res.statusCode = 403;
-            res.end('URL not allowed');
-            return;
-          }
-          try {
-            const browser = browserHeaders(targetUrl);
-            const headers: Record<string, string> = {
-              'Origin': browser.origin,
-              'Referer': browser.referer,
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-              'Accept': '*/*',
-            };
-            // Playlists are fetched whole and rewritten, so their range is not
-            // forwarded; segments keep it so seeking works.
-            if (req.headers['range'] && !String(targetUrl).includes('.m3u8')) {
-              headers['Range'] = String(req.headers['range']);
-            }
-
-            const upstream = await fetch(targetUrl, {
-              method: req.method || 'GET',
-              headers,
-            });
-            res.setHeader('Access-Control-Allow-Origin', '*');
-            const contentType = upstream.headers.get('content-type') || '';
-            if (contentType.includes('mpegurl') || contentType.includes('m3u8')) {
-              res.statusCode = upstream.ok ? 200 : upstream.status;
-              res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-              const text = await upstream.text();
-              res.end(rewriteManifest(text, targetUrl));
-            } else {
-              res.statusCode = upstream.status;
-              res.setHeader('Content-Type', contentType || 'application/octet-stream');
-              const body = await upstream.arrayBuffer();
-              res.end(new Uint8Array(body));
-            }
-          } catch (err) {
-            res.statusCode = 502;
-            res.end(`Proxy error: ${err}`);
-          }
-        });
-      },
-    },
+    proxyPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // The app registers the worker itself so a new build can offer a reload
+      // instead of quietly swapping the bundle under a running player.
+      injectRegister: false,
       manifest: {
         name: 'Televasty — Moroccan TV & Radio',
         short_name: 'Televasty',
@@ -182,6 +162,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/[a-z0-9]+\.api\.radio-browser\.info\//,

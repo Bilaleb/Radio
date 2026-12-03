@@ -1,0 +1,269 @@
+{
+  "checkedAt": "2026-12-03T08:32:24.769Z",
+  "channels": {
+    "alwan-6": {
+      "state": "ok",
+      "servers": [
+        true,
+        false
+      ]
+    },
+    "alwan-1": {
+      "state": "ok",
+      "servers": [
+        true,
+        true,
+        false
+      ]
+    },
+    "alwan-7": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "alwan-ava": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "alwan-2": {
+      "state": "ok",
+      "servers": [
+        true,
+        true,
+        false
+      ]
+    },
+    "alwan-nrt": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "alwan-4": {
+      "state": "ok",
+      "servers": [
+        true,
+        true,
+        false
+      ]
+    },
+    "alwan-3": {
+      "state": "ok",
+      "servers": [
+        true,
+        true,
+        false
+      ]
+    },
+    "alwan-5": {
+      "state": "ok",
+      "servers": [
+        true,
+        true,
+        false
+      ]
+    },
+    "StoryChannelTV.ma": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "alwan-iraq": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "2m-monde-plus1": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "ChadaTV.ma": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "aljazeera-arabic": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "aljazeera-mubasher": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "dw-arabic": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "2m-monde-hd": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "Medi1TVAfrique.ma": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "dw-deutsch": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "dw-english": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "Medi1TVArabic.ma": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "Medi1TVMaghreb.ma": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "sky-news-arabia": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "abu-dhabi-2": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "alkass-1": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "abu-dhabi-1": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "aso-sport": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "bein-2": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "bein-3": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "bein-4": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "bein-1": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "bein-5": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "alwan-8": {
+      "state": "ok",
+      "servers": [
+        true,
+        true
+      ]
+    },
+    "bein-6": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "bein-8": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "bein-9": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "falcon-eye-1": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "bein-7": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "thamanya-3": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "falcon-eye-2": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "thamanya-1": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "thamanya-2": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    }
+  }
+}

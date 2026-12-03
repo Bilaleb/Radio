@@ -2,42 +2,112 @@ import { useEffect, useRef, useState } from 'react';
 import type Hls from 'hls.js';
 import type { TvChannel } from '../lib/types';
 import { resolveSnrtStream } from '../lib/snrt';
+import { firstHealthyIndex, healthFor, type Health } from '../lib/health';
+import { customProxyUrl, isAllowedUrl } from '../lib/streamProxy';
 import Logo from './Logo';
 
 type Props = {
   channel: TvChannel;
   channels: TvChannel[];
+  health?: Health | null;
   onSelect: (channel: TvChannel) => void;
   onClose: () => void;
 };
 
 type State = 'loading' | 'ready' | 'error';
+type Level = { index: number; label: string };
 
-export default function TvPlayer({ channel, channels, onSelect, onClose }: Props) {
+const SOURCE_KEY = 'televasty:v2:source:';
+
+function sourcesOf(channel: TvChannel) {
+  return channel.servers?.length ? channel.servers : [channel.url];
+}
+
+/** The source that worked last time for this channel, if it is still known. */
+function rememberedSource(channel: TvChannel) {
+  try {
+    const raw = localStorage.getItem(SOURCE_KEY + channel.id);
+    const index = raw ? Number(raw) : NaN;
+    return Number.isInteger(index) ? index : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function rememberSource(channel: TvChannel, index: number) {
+  try {
+    localStorage.setItem(SOURCE_KEY + channel.id, String(index));
+  } catch {
+    // Ignore storage limits.
+  }
+}
+
+/** Prefer the remembered source, then the first one the health report is sure about. */
+function startSource(channel: TvChannel, health: Health | null | undefined) {
+  const count = sourcesOf(channel).length;
+  const remembered = rememberedSource(channel);
+  const report = healthFor(health ?? null, channel.id);
+  const healthy = firstHealthyIndex(report, count);
+  if (remembered > 0 && remembered < count && report?.servers[remembered] !== false) {
+    return remembered;
+  }
+  return healthy ?? remembered;
+}
+
+function reportUrl(channel: TvChannel, message: string) {
+  const body = [
+    `Channel: ${channel.name}`,
+    `Group: ${channel.group}`,
+    `Channel id: ${channel.id}`,
+    `Source: ${channel.url}`,
+    `Player message: ${message || 'never started'}`,
+    `Build: ${typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'unknown'}`,
+    `Device: ${navigator.userAgent}`,
+  ].join('\n');
+  const query = new URLSearchParams({
+    title: `Channel not playing: ${channel.name}`,
+    body,
+  });
+  return `https://github.com/Bilaleb/Radio/issues/new?${query}`;
+}
+
+export default function TvPlayer({ channel, channels, health, onSelect, onClose }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const hlsRef = useRef<Hls | null>(null);
   const [state, setState] = useState<State>('loading');
   const [message, setMessage] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [serverIndex, setServerIndex] = useState(0);
+  const [serverIndex, setServerIndex] = useState(() => startSource(channel, health));
   const [streamUrl, setStreamUrl] = useState(channel.url);
   const [listOpen, setListOpen] = useState(false);
+  const [levels, setLevels] = useState<Level[]>([]);
+  const [level, setLevel] = useState(-1);
+  const [pipSupported, setPipSupported] = useState(false);
   const others = channels.filter((item) => item.id !== channel.id);
 
-  // Start again from the first source whenever the viewer picks a channel.
   useEffect(() => {
-    setServerIndex(0);
-  }, [channel.id]);
+    setPipSupported(typeof document !== 'undefined' && Boolean(document.pictureInPictureEnabled));
+  }, []);
+
+  // Start from the healthiest remembered source whenever the viewer picks
+  // a channel, instead of walking the dead mirrors again from the top.
+  useEffect(() => {
+    setServerIndex(startSource(channel, health));
+    setLevels([]);
+    setLevel(-1);
+  }, [channel, health]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    const sources = channel.servers?.length ? channel.servers : [channel.url];
+    const sources = sourcesOf(channel);
     const sourceUrl = sources[Math.min(serverIndex, sources.length - 1)];
 
     setState('loading');
     setMessage('');
     setStreamUrl(sourceUrl);
+    setLevels([]);
 
     if (window.location.protocol === 'https:' && sourceUrl.startsWith('http:')) {
       setState('error');
@@ -75,6 +145,7 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
     // only emits a media error, so both paths fail over from here, once.
     const onVideoPlaying = () => {
       everPlayed = true;
+      rememberSource(channel, serverIndex);
     };
     const onVideoError = () => {
       if (cancelled) return;
@@ -135,6 +206,16 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
               }
             : undefined,
         });
+        hlsRef.current = hls;
+        hls.on(HlsPlayer.Events.MANIFEST_PARSED, () => {
+          if (cancelled || !hls) return;
+          setLevels(
+            hls.levels.map((item, index) => ({
+              index,
+              label: item.height ? `${item.height}p` : `${Math.round(item.bitrate / 1000)}k`,
+            })),
+          );
+        });
         hls.loadSource(url);
         hls.attachMedia(video);
         hls.on(HlsPlayer.Events.ERROR, (_event, data) => {
@@ -162,6 +243,7 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
 
     return () => {
       cancelled = true;
+      hlsRef.current = null;
       video.removeEventListener('playing', onVideoPlaying);
       video.removeEventListener('error', onVideoError);
       hls?.destroy();
@@ -169,6 +251,10 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
       video.load();
     };
   }, [channel, attempt, serverIndex]);
+
+  useEffect(() => {
+    if (hlsRef.current) hlsRef.current.currentLevel = level;
+  }, [level]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -183,6 +269,36 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
     };
   }, [onClose]);
 
+  const togglePip = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        await video.requestPictureInPicture();
+      }
+    } catch {
+      // Picture-in-picture can be refused; the controls still work.
+    }
+  };
+
+  const addCustomStream = () => {
+    const url = prompt('Enter playlist or channel URL:', 'https://');
+    if (!url || !url.trim()) return;
+    const trimmed = url.trim();
+    // A pasted playlist usually lives on a host the allowlist does not know,
+    // so it goes through the custom proxy, which accepts any public host.
+    const playable = isAllowedUrl(trimmed) ? trimmed : customProxyUrl(trimmed);
+    onSelect({
+      id: `custom-${Date.now()}`,
+      name: 'Custom Stream',
+      group: 'Custom',
+      url: playable,
+      secure: true,
+    });
+  };
+
   return (
     <div
       className="modal cinema"
@@ -196,10 +312,39 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
           <Logo src={channel.logo} name={channel.name} className="cinema-logo" />
           <div className="modal-title">
             <strong>{channel.name}</strong>
-            <span>
-              {channel.group} · live stream
-            </span>
+            <span>{channel.group} · live stream</span>
           </div>
+          {levels.length > 1 && (
+            <label className="quality">
+              <span>Quality</span>
+              <select
+                value={level}
+                onChange={(event) => setLevel(Number(event.target.value))}
+                aria-label="Stream quality"
+              >
+                <option value={-1}>Auto</option>
+                {levels.map((item) => (
+                  <option key={item.index} value={item.index}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {pipSupported && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => void togglePip()}
+              aria-label="Picture in picture"
+              title="Picture in picture"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.7" fill="none" />
+                <rect x="11.5" y="11.5" width="7.5" height="5.5" rx="1.2" fill="currentColor" />
+              </svg>
+            </button>
+          )}
           {others.length > 0 && (
             <button
               type="button"
@@ -216,20 +361,7 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
               </svg>
             </button>
           )}
-          <button type="button" className="modal-plus" onClick={() => {
-            const url = prompt('Enter playlist or channel URL:', 'https://');
-            if (url && url.trim()) {
-              const trimmed = url.trim();
-              const customChannel: TvChannel = {
-                id: `custom-${Date.now()}`,
-                name: 'Custom Stream',
-                group: 'Custom',
-                url: trimmed,
-                secure: trimmed.startsWith('https:'),
-              };
-              onSelect(customChannel);
-            }
-          }} aria-label="Add custom playlist/channel URL">
+          <button type="button" className="modal-plus" onClick={addCustomStream} aria-label="Add custom playlist/channel URL">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
@@ -297,6 +429,14 @@ export default function TvPlayer({ channel, channels, onSelect, onClose }: Props
                   Open stream
                 </a>
               </div>
+              <a
+                className="report-link"
+                href={reportUrl(channel, message)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Report this channel
+              </a>
             </div>
           )}
         </div>

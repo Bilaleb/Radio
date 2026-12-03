@@ -554,6 +554,17 @@ a {
   box-shadow: none;
 }
 
+.live-tag.is-down {
+  color: #ffb9a6;
+  border-color: rgba(255, 106, 61, 0.38);
+  background: rgba(255, 106, 61, 0.14);
+}
+
+.live-tag.is-down .live-dot {
+  background: var(--accent);
+  animation: none;
+}
+
 .heart {
   position: absolute;
   top: 8px;
@@ -794,6 +805,46 @@ a {
 
 .foot-link:hover {
   color: var(--teal);
+}
+
+.foot-version {
+  color: #57636e;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- New build notice ---------- */
+
+.update-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(47, 205, 187, 0.45);
+  background: rgba(11, 20, 24, 0.96);
+  box-shadow: 0 24px 48px -26px #000;
+  backdrop-filter: blur(16px);
+  animation: rise 0.24s ease;
+}
+
+.update-bar p {
+  margin: 0;
+  flex: 1;
+  font-size: 13px;
+  color: #cfe6e2;
+}
+
+.update-bar .btn {
+  margin-top: 0;
+  padding: 7px 14px;
 }
 
 /* ---------- Player bar ---------- */
@@ -1315,6 +1366,42 @@ a {
   margin-top: 6px;
 }
 
+.report-link {
+  font-size: 12.5px;
+  color: #e8c9a3;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.report-link:hover {
+  color: #ffd9ad;
+}
+
+/* ---------- Player quality picker ---------- */
+
+.quality {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  flex: none;
+}
+
+.quality select {
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
 .spinner {
   width: 34px;
   height: 34px;
@@ -1398,6 +1485,10 @@ a {
 
   .install {
     padding: 9px 11px;
+  }
+
+  .quality span {
+    display: none;
   }
 
   .install span {
