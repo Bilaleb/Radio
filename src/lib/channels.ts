@@ -184,11 +184,10 @@ export const alwanChannels: TvChannel[] = [
     // the native player nor hls.js can decode. This feed hands out its segments
     // only to requests that carry the broadcaster's referrer, so it plays
     // through the proxy, which supplies that header.
+    // This is the only source that plays, so a failure stops with "Try again"
+    // rather than handing over to the old feed, which never loads.
     url: proxied('https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8'),
-    servers: [
-      proxied('https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8'),
-      mirror('http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/iq/unit/iraqia_sport_hd/tracks-v1a1/mono.ts.m3u8'),
-    ],
+    servers: [proxied('https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8')],
     secure: true,
   },
   // Free sports feeds on the same verified mirror. Every one of these answered
