@@ -13,6 +13,45 @@ const DW_LOGO =
 const TWO_M_LOGO = 'https://upload.wikimedia.org/wikipedia/commons/2/29/2M_TV_logo.svg';
 const ALWAN_SPORT_LOGO = 'https://i.postimg.cc/2S324ZJM/photo-2026-11-25-16-50-49.jpg';
 
+/** Each sports brand gets its own logo, checked to answer 200 with an image. */
+const BEIN_LOGO =
+  'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/BeIN_Sports_logo_%28horizontal_version%29.svg/330px-BeIN_Sports_logo_%28horizontal_version%29.svg.png';
+const ABU_DHABI_LOGO =
+  'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Abu_Dhabi_Sports_logo_2023.svg/330px-Abu_Dhabi_Sports_logo_2023.svg.png';
+const ALKASS_LOGO =
+  'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/%D8%B4%D8%B9%D8%A7%D8%B1_%D9%82%D9%86%D9%88%D8%A7%D8%AA_%D8%A7%D9%84%D9%83%D8%A7%D8%B3_%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D9%8A%D8%A9.svg/330px-%D8%B4%D8%B9%D8%A7%D8%B1_%D9%82%D9%86%D9%88%D8%A7%D8%AA_%D8%A7%D9%84%D9%83%D8%A7%D8%B3_%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D9%8A%D8%A9.svg.png';
+const THAMANYA_LOGO =
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT7TbCxHPFoKfGXe5E9p6aEF4fpW3LFlqfIx2X90SaGLtLpbmfqaht5bCkx&s=10';
+const FALCON_LOGO = 'https://mixmedia.tv/wp-content/uploads/2022/08/falcon-1-1.png';
+const NRT_LOGO = 'https://mixmedia.tv/wp-content/uploads/2022/08/nrt-sport.png';
+
+/** Logos for the mapped sports channels; the rest keep the Alwan mark. */
+const SPORTS_LOGOS: Record<string, string> = {
+  // beIN English and XTRA do not have a free official logo, so they use the
+  // beIN brand mark.
+  'bein-1': BEIN_LOGO,
+  'bein-2': BEIN_LOGO,
+  'bein-3': BEIN_LOGO,
+  'bein-4': BEIN_LOGO,
+  'bein-5': BEIN_LOGO,
+  'bein-7': BEIN_LOGO,
+  'bein-8': BEIN_LOGO,
+  'bein-9': BEIN_LOGO,
+  'bein-en-1': BEIN_LOGO,
+  'bein-en-2': BEIN_LOGO,
+  'bein-en-3': BEIN_LOGO,
+  'bein-xtra': BEIN_LOGO,
+  'bein-xtra-es': BEIN_LOGO,
+  'abu-dhabi-1': ABU_DHABI_LOGO,
+  'abu-dhabi-2': ABU_DHABI_LOGO,
+  'alkass-1': ALKASS_LOGO,
+  'thamanya-1': THAMANYA_LOGO,
+  'thamanya-2': THAMANYA_LOGO,
+  'thamanya-3': THAMANYA_LOGO,
+  'falcon-eye-1': FALCON_LOGO,
+  'falcon-eye-2': FALCON_LOGO,
+};
+
 /** Route a stream through our own CORS proxy, which adds the Origin/Referer headers. */
 const proxied = (url: string) => `/api/proxy?url=${encodeURIComponent(url)}`;
 
@@ -146,7 +185,7 @@ export const alwanChannels: TvChannel[] = [
     id: 'alwan-nrt',
     name: 'NRT SPORT',
     group: 'Alwan Sport',
-    logo: ALWAN_SPORT_LOGO,
+    logo: NRT_LOGO,
     // This feed answers with `Access-Control-Allow-Origin: *` and served a
     // 3.5 MB segment, so the browser loads it directly.
     url: 'https://andam.uk/ytlive/nrtsport/index.m3u8',
@@ -190,7 +229,7 @@ export const alwanChannels: TvChannel[] = [
     id,
     name,
     group: 'Sports',
-    logo: ALWAN_SPORT_LOGO,
+    logo: SPORTS_LOGOS[id],
     url: SPORTS_SOURCES[id][0],
     servers: [...SPORTS_SOURCES[id]],
     secure: true,
@@ -216,7 +255,9 @@ export const alwanChannels: TvChannel[] = [
     id,
     name,
     group: 'Sports',
-    logo: ALWAN_SPORT_LOGO,
+    // Bahrain, Jordan, Kuwait and Oman have no free logo, so these four fall
+    // back to their initials instead of showing another channel's mark.
+    logo: SPORTS_LOGOS[id],
     url,
     secure: true,
   })),
