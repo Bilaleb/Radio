@@ -36,7 +36,8 @@ export default function Logo({ src, name, className }: Props) {
       className={`logo ${className ?? ''}`.trim()}
       src={src}
       alt=""
-      loading="lazy"
+      // No lazy loading: inside the scrolling grid the browser never asked for
+      // off-screen logos, so the cards stayed blank.
       decoding="async"
       onError={() => setFailed(true)}
     />
