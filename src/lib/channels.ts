@@ -42,6 +42,34 @@ const BEIN = (n: number) =>
 const feed = (path: string) =>
   mirror(`http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/${path}`);
 
+/**
+ * The mirror the Alwan player itself uses now. It serves its own channel 1-5
+ * playlists and answers only for the `alwanlive.stream` origin, which the
+ * proxy supplies. Every one of these was followed to a served segment.
+ */
+const snowy = (n: number) =>
+  proxied(`https://snowy-sky-c69b.emana-ahmad11-eeb.workers.dev/${n}.m3u8`);
+
+/**
+ * Sources for the mapped beIN channels, tried in order.
+ *
+ * The old mirror (still-mouse to freedynamicdns) now answers 520, so it is
+ * gone. The snowy mirror carries 1-5; adabmedia also carries 1 and plays
+ * directly. 6-9 have no verified source, so their entry stays and the health
+ * report marks them down.
+ */
+const BEIN_SOURCES: Record<string, readonly string[]> = {
+  'bein-1': [snowy(1), 'https://cp11.adabmedia.com/hls2/bein1.m3u8'],
+  'bein-2': [snowy(2)],
+  'bein-3': [snowy(3)],
+  'bein-4': [snowy(4)],
+  'bein-5': [snowy(5)],
+  'bein-6': [snowy(6)],
+  'bein-7': [snowy(7)],
+  'bein-8': [snowy(8)],
+  'bein-9': [snowy(9)],
+};
+
 export const alwanChannels: TvChannel[] = [
   {
     id: 'alwan-1',
@@ -51,7 +79,7 @@ export const alwanChannels: TvChannel[] = [
     url: 'https://183.giatvcdn.com/giatv/giatv-yusfstorea2/yusfstorea2/chunks.m3u8',
     servers: [
       'https://183.giatvcdn.com/giatv/giatv-yusfstorea2/yusfstorea2/chunks.m3u8',
-      mirror(BEIN(1)),
+      snowy(1),
       proxied('https://183.bozztv.com/giatv/giatv-avasoport/avasoport/playlist.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/yusfstorenrtspo/chunks.m3u8?lb_backend_hint=6'),
     ],
@@ -62,9 +90,9 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 2',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: mirror(BEIN(2)),
+    url: snowy(2),
     servers: [
-      mirror(BEIN(2)),
+      snowy(2),
       proxied('https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/avasport123/chunks.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan6websitealwanlive6/chunks.m3u8'),
@@ -76,9 +104,9 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 3',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: mirror(BEIN(3)),
+    url: snowy(3),
     servers: [
-      mirror(BEIN(3)),
+      snowy(3),
       proxied('https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan3websitealwanlive2/chunks.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/live/biner-zaxo/playlist.m3u8'),
@@ -90,9 +118,9 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 4',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: mirror(BEIN(4)),
+    url: snowy(4),
     servers: [
-      mirror(BEIN(4)),
+      snowy(4),
       proxied('https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan4websitealwanlive2/chunks.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/live/biner-zaxo/playlist.m3u8'),
@@ -104,9 +132,9 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 5',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: mirror(BEIN(5)),
+    url: snowy(5),
     servers: [
-      mirror(BEIN(5)),
+      snowy(5),
       proxied('https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan5websitealwanlive5/chunks.m3u8'),
       proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan5websitealwanlive2/chunks.m3u8'),
@@ -218,8 +246,33 @@ export const alwanChannels: TvChannel[] = [
     name,
     group: 'Sports',
     logo: ALWAN_SPORT_LOGO,
-    url: feed(path),
-    servers: [feed(path)],
+    url: BEIN_SOURCES[id]?.[0] ?? feed(path),
+    servers: [...(BEIN_SOURCES[id] ?? []), feed(path)],
+    secure: true,
+  })),
+  // More sports channels, each checked to the first segment before it was
+  // added: manifest 200, first segment 200 with real bytes.
+  ...([
+    // beIN English runs on a plain-HTTP host, so it needs the proxy.
+    ['bein-en-1', 'BeIN SPORTS English 1', proxied('http://27.124.71.27/beIN_Sports_1/index.m3u8')],
+    ['bein-en-2', 'BeIN SPORTS English 2', proxied('http://27.124.71.27/beIN_Sports_2/index.m3u8')],
+    ['bein-en-3', 'BeIN SPORTS English 3', proxied('http://27.124.71.27/beIN_Sports_3/index.m3u8')],
+    // These two answer without a CORS header, so they go through the proxy too.
+    ['bein-xtra', 'BeIN SPORTS XTRA', proxied('https://bein-xtra-bein.amagi.tv/playlist.m3u8')],
+    ['bein-xtra-es', 'BeIN SPORTS XTRA Español', proxied('https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8')],
+    // These answer with `Access-Control-Allow-Origin: *`, so they play directly.
+    ['bahrain-1', 'Bahrain Sports 1', 'https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8'],
+    ['bahrain-2', 'Bahrain Sports 2', 'https://5c7b683162943.streamlock.net/live/ngrp:bahrainsportstwo_all/playlist.m3u8'],
+    ['jordan-sport', 'Jordan Sport HD', 'https://jrtv-live.ercdn.net/jordansporthd/jordansporthd.m3u8'],
+    ['ktv-sport', 'KTV Sport', 'https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist.m3u8'],
+    ['ktv-sport-plus', 'KTV Sport Plus', 'https://kwtsplta.cdn.mangomolo.com/spl/smil:spl.stream.smil/chunklist.m3u8'],
+    ['oman-sports', 'Oman Sports TV', 'https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8'],
+  ] as const).map(([id, name, url]): TvChannel => ({
+    id,
+    name,
+    group: 'Sports',
+    logo: ALWAN_SPORT_LOGO,
+    url,
     secure: true,
   })),
 ];

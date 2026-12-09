@@ -12,6 +12,9 @@ export type Referrer = { origin: string; referer: string };
 /** Hosts the TV proxy may relay. Every channel source must be listed. */
 export const ALLOWED_HOSTS = [
   'still-mouse-4f73.yusf-dara1000.workers.dev',
+  // The Alwan player's current mirror. It answers only for its own origin,
+  // which the proxy supplies.
+  'snowy-sky-c69b.emana-ahmad11-eeb.workers.dev',
   'tessss.yusf-dara1000.workers.dev',
   'ancient-brook-4c40.jegr-jafr123.workers.dev',
   'maten-tv-proxy.matenarif2.workers.dev',
@@ -24,6 +27,11 @@ export const ALLOWED_HOSTS = [
   'df11.mp4.ir',
   'dzfwdsyttejhrryw4t.freedynamicdns.net',
   'imn-live.esite-lab.com',
+  // beIN Sports English 1-3 are plain-HTTP feeds on this host, so the proxy
+  // carries them to the secure page.
+  '27.124.71.27',
+  'bein-xtra-bein.amagi.tv',
+  'dc1644a9jazgj.cloudfront.net',
 ];
 
 /** Hosts the radio stream relay may fetch (the HTTP-only stations). */

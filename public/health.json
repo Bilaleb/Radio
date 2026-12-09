@@ -1,34 +1,34 @@
 {
-  "checkedAt": "2026-12-03T08:32:24.769Z",
+  "checkedAt": "2026-12-09T00:23:50.781Z",
   "channels": {
     "alwan-6": {
-      "state": "ok",
+      "state": "down",
       "servers": [
-        true,
+        false,
+        false
+      ]
+    },
+    "alwan-7": {
+      "state": "down",
+      "servers": [
         false
       ]
     },
     "alwan-1": {
       "state": "ok",
       "servers": [
-        true,
+        false,
         true,
         false
       ]
     },
-    "alwan-7": {
-      "state": "ok",
-      "servers": [
-        true
-      ]
-    },
     "alwan-ava": {
-      "state": "ok",
+      "state": "down",
       "servers": [
-        true
+        false
       ]
     },
-    "alwan-2": {
+    "alwan-5": {
       "state": "ok",
       "servers": [
         true,
@@ -37,6 +37,20 @@
       ]
     },
     "alwan-nrt": {
+      "state": "down",
+      "servers": [
+        false
+      ]
+    },
+    "alwan-3": {
+      "state": "ok",
+      "servers": [
+        true,
+        true,
+        false
+      ]
+    },
+    "alwan-iraq": {
       "state": "ok",
       "servers": [
         true
@@ -50,29 +64,7 @@
         false
       ]
     },
-    "alwan-3": {
-      "state": "ok",
-      "servers": [
-        true,
-        true,
-        false
-      ]
-    },
-    "alwan-5": {
-      "state": "ok",
-      "servers": [
-        true,
-        true,
-        false
-      ]
-    },
     "StoryChannelTV.ma": {
-      "state": "ok",
-      "servers": [
-        true
-      ]
-    },
-    "alwan-iraq": {
       "state": "ok",
       "servers": [
         true
@@ -84,10 +76,12 @@
         true
       ]
     },
-    "ChadaTV.ma": {
+    "alwan-2": {
       "state": "ok",
       "servers": [
-        true
+        true,
+        true,
+        false
       ]
     },
     "aljazeera-arabic": {
@@ -96,31 +90,14 @@
         true
       ]
     },
+    "alwan-8": {
+      "state": "ok",
+      "servers": [
+        false,
+        true
+      ]
+    },
     "aljazeera-mubasher": {
-      "state": "ok",
-      "servers": [
-        true
-      ]
-    },
-    "dw-arabic": {
-      "state": "ok",
-      "servers": [
-        true
-      ]
-    },
-    "2m-monde-hd": {
-      "state": "ok",
-      "servers": [
-        true
-      ]
-    },
-    "Medi1TVAfrique.ma": {
-      "state": "ok",
-      "servers": [
-        true
-      ]
-    },
-    "dw-deutsch": {
       "state": "ok",
       "servers": [
         true
@@ -132,16 +109,40 @@
         true
       ]
     },
-    "Medi1TVArabic.ma": {
+    "2m-monde-hd": {
       "state": "ok",
       "servers": [
         true
       ]
     },
-    "Medi1TVMaghreb.ma": {
+    "ChadaTV.ma": {
       "state": "ok",
       "servers": [
         true
+      ]
+    },
+    "dw-arabic": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "dw-deutsch": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "abu-dhabi-1": {
+      "state": "down",
+      "servers": [
+        false
+      ]
+    },
+    "abu-dhabi-2": {
+      "state": "down",
+      "servers": [
+        false
       ]
     },
     "sky-news-arabia": {
@@ -150,25 +151,31 @@
         true
       ]
     },
-    "abu-dhabi-2": {
+    "aso-sport": {
+      "state": "down",
+      "servers": [
+        false
+      ]
+    },
+    "Medi1TVArabic.ma": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "Medi1TVAfrique.ma": {
       "state": "ok",
       "servers": [
         true
       ]
     },
     "alkass-1": {
-      "state": "ok",
+      "state": "down",
       "servers": [
-        true
+        false
       ]
     },
-    "abu-dhabi-1": {
-      "state": "ok",
-      "servers": [
-        true
-      ]
-    },
-    "aso-sport": {
+    "Medi1TVMaghreb.ma": {
       "state": "ok",
       "servers": [
         true
@@ -177,89 +184,158 @@
     "bein-2": {
       "state": "ok",
       "servers": [
-        true
+        true,
+        false
       ]
     },
     "bein-3": {
       "state": "ok",
       "servers": [
-        true
+        true,
+        false
       ]
     },
-    "bein-4": {
+    "bahrain-1": {
       "state": "ok",
       "servers": [
         true
       ]
     },
-    "bein-1": {
+    "bahrain-2": {
       "state": "ok",
       "servers": [
         true
+      ]
+    },
+    "bein-6": {
+      "state": "down",
+      "servers": [
+        false,
+        false
       ]
     },
     "bein-5": {
       "state": "ok",
       "servers": [
-        true
+        true,
+        false
       ]
     },
-    "alwan-8": {
+    "bein-4": {
       "state": "ok",
       "servers": [
         true,
-        true
-      ]
-    },
-    "bein-6": {
-      "state": "ok",
-      "servers": [
-        true
-      ]
-    },
-    "bein-8": {
-      "state": "ok",
-      "servers": [
-        true
+        false
       ]
     },
     "bein-9": {
       "state": "ok",
       "servers": [
-        true
+        true,
+        false
       ]
     },
-    "falcon-eye-1": {
+    "bein-8": {
       "state": "ok",
       "servers": [
-        true
+        true,
+        false
       ]
     },
     "bein-7": {
       "state": "ok",
       "servers": [
+        true,
+        false
+      ]
+    },
+    "bein-xtra": {
+      "state": "ok",
+      "servers": [
         true
       ]
     },
-    "thamanya-3": {
+    "bein-xtra-es": {
       "state": "ok",
       "servers": [
         true
       ]
     },
     "falcon-eye-2": {
+      "state": "down",
+      "servers": [
+        false
+      ]
+    },
+    "bein-1": {
+      "state": "ok",
+      "servers": [
+        true,
+        true,
+        false
+      ]
+    },
+    "falcon-eye-1": {
+      "state": "down",
+      "servers": [
+        false
+      ]
+    },
+    "bein-en-1": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "bein-en-2": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "oman-sports": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "ktv-sport": {
       "state": "ok",
       "servers": [
         true
       ]
     },
     "thamanya-1": {
+      "state": "down",
+      "servers": [
+        false
+      ]
+    },
+    "thamanya-2": {
+      "state": "down",
+      "servers": [
+        false
+      ]
+    },
+    "thamanya-3": {
+      "state": "down",
+      "servers": [
+        false
+      ]
+    },
+    "bein-en-3": {
       "state": "ok",
       "servers": [
         true
       ]
     },
-    "thamanya-2": {
+    "jordan-sport": {
+      "state": "ok",
+      "servers": [
+        true
+      ]
+    },
+    "ktv-sport-plus": {
       "state": "ok",
       "servers": [
         true
