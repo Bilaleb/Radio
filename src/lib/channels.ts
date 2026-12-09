@@ -17,57 +17,39 @@ const ALWAN_SPORT_LOGO = 'https://i.postimg.cc/2S324ZJM/photo-2026-11-25-16-50-4
 const proxied = (url: string) => `/api/proxy?url=${encodeURIComponent(url)}`;
 
 /**
- * A mirror worker that needs `Origin: https://alwanlive.stream` to answer.
- * It proxies the inner private feed and is the only mirror verified alive.
- */
-const mirror = (url: string) =>
-  proxied(`https://still-mouse-4f73.yusf-dara1000.workers.dev/?url=${url}`);
-
-/**
- * Alwan Sport channels from alwanlive.stream.
- *
- * The channel list and fallback servers mirror the `channelServers` map of the
- * alwanlive.stream player itself: each channel tries its sources in order, so a
- * mirror that was taken down simply hands over to the next one instead of
- * leaving the viewer with a dead stream.
- *
- * The still-mouse mirror answers only for alwanlive.stream's Origin (our proxy
- * supplies it) and serves the free BeIN feeds; `183.giatvcdn.com` answers with
- * `Access-Control-Allow-Origin: *`, so it can be played directly.
- */
-const BEIN = (n: number) =>
-  `http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/ar/qa/bein/bein_sport_${n}_hd/tracks-v1a1/mono.ts.m3u8`;
-
-/** A free sports feed on the same verified mirror (path after /live/). */
-const feed = (path: string) =>
-  mirror(`http://dzfwdsyttejhrryw4t.freedynamicdns.net/live/${path}`);
-
-/**
- * The mirror the Alwan player itself uses now. It serves its own channel 1-5
- * playlists and answers only for the `alwanlive.stream` origin, which the
- * proxy supplies. Every one of these was followed to a served segment.
+ * The mirror the Alwan player itself uses now. It serves every channel it
+ * lists at `n.m3u8` and answers only for the `alwanlive.stream` origin, which
+ * the proxy supplies. Every number used below was followed to a served
+ * segment of at least 1.4 MB.
  */
 const snowy = (n: number) =>
   proxied(`https://snowy-sky-c69b.emana-ahmad11-eeb.workers.dev/${n}.m3u8`);
 
 /**
- * Sources for the mapped beIN channels, tried in order.
+ * Sources for the mapped sports channels, tried in order.
  *
- * The old mirror (still-mouse to freedynamicdns) now answers 520, so it is
- * gone. The snowy mirror carries 1-5; adabmedia also carries 1 and plays
- * directly. 6-9 have no verified source, so their entry stays and the health
- * report marks them down.
+ * The numbers are the ones the Alwan player uses for the same channel, which
+ * is how each name was matched to a stream. The old mirror (still-mouse to
+ * freedynamicdns) and the bozztv hosts answer 520 or fail to connect now, so
+ * they are gone and no channel retries them.
  */
-const BEIN_SOURCES: Record<string, readonly string[]> = {
+const SPORTS_SOURCES: Record<string, readonly string[]> = {
   'bein-1': [snowy(1), 'https://cp11.adabmedia.com/hls2/bein1.m3u8'],
   'bein-2': [snowy(2)],
   'bein-3': [snowy(3)],
   'bein-4': [snowy(4)],
   'bein-5': [snowy(5)],
-  'bein-6': [snowy(6)],
   'bein-7': [snowy(7)],
   'bein-8': [snowy(8)],
   'bein-9': [snowy(9)],
+  'abu-dhabi-1': [snowy(20)],
+  'abu-dhabi-2': [snowy(21)],
+  'thamanya-1': [snowy(17)],
+  'thamanya-2': [snowy(18)],
+  'thamanya-3': [snowy(19)],
+  'alkass-1': [snowy(12)],
+  'falcon-eye-1': [snowy(13)],
+  'falcon-eye-2': [snowy(14)],
 };
 
 export const alwanChannels: TvChannel[] = [
@@ -143,29 +125,12 @@ export const alwanChannels: TvChannel[] = [
     secure: true,
   },
   {
-    id: 'alwan-6',
-    name: 'ALWAN SPORT 6',
-    group: 'Alwan Sport',
-    logo: ALWAN_SPORT_LOGO,
-    url: mirror(BEIN(6)),
-    servers: [
-      // The other mirrors these channels listed pointed at placeholder or
-      // third-party hosts the proxy refuses, so they are gone rather than
-      // failing over to a source that can never load.
-      mirror(BEIN(6)),
-      proxied('https://lbgo.bozztv.com/ssh101/ssh101/alwan6websitealwanlive6/chunks.m3u8'),
-    ],
-    secure: true,
-  },
-  {
     id: 'alwan-7',
     name: 'ALWAN SPORT 7',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: mirror(BEIN(7)),
-    servers: [
-      mirror(BEIN(7)),
-    ],
+    url: snowy(7),
+    servers: [snowy(7)],
     secure: true,
   },
   {
@@ -173,11 +138,8 @@ export const alwanChannels: TvChannel[] = [
     name: 'ALWAN SPORT 8',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: mirror(BEIN(9)),
-    servers: [
-      mirror(BEIN(9)),
-      proxied('https://ameditv.ai.studio/api/proxy?url=https://df11.mp4.ir/video/2026/11/321750-569311593/m3u8/360p/out.m3u8'),
-    ],
+    url: snowy(9),
+    servers: [snowy(9)],
     secure: true,
   },
   {
@@ -185,21 +147,9 @@ export const alwanChannels: TvChannel[] = [
     name: 'NRT SPORT',
     group: 'Alwan Sport',
     logo: ALWAN_SPORT_LOGO,
-    url: mirror('https://183.giatvcdn.com/giatv/giatv-avasporttestkrdtv4/avasporttestkrdtv4/chunks.m3u8'),
-    servers: [
-      mirror('https://183.giatvcdn.com/giatv/giatv-avasporttestkrdtv4/avasporttestkrdtv4/chunks.m3u8'),
-    ],
-    secure: true,
-  },
-  {
-    id: 'alwan-ava',
-    name: 'AVA SPORT',
-    group: 'Alwan Sport',
-    logo: ALWAN_SPORT_LOGO,
-    url: mirror('https://183.giatvcdn.com/giatv/giatv-yusfstoreavasport/yusfstoreavasport/chunks.m3u8'),
-    servers: [
-      mirror('https://183.giatvcdn.com/giatv/giatv-yusfstoreavasport/yusfstoreavasport/chunks.m3u8'),
-    ],
+    // This feed answers with `Access-Control-Allow-Origin: *` and served a
+    // 3.5 MB segment, so the browser loads it directly.
+    url: 'https://andam.uk/ytlive/nrtsport/index.m3u8',
     secure: true,
   },
   {
@@ -217,37 +167,32 @@ export const alwanChannels: TvChannel[] = [
     servers: [proxied('https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8')],
     secure: true,
   },
-  // Free sports feeds on the same verified mirror. Every one of these answered
-  // 200 with a playable HLS manifest through the proxy.
+  // Sports channels on the snowy mirror. Every number below was followed to
+  // a served segment, so the first source alone is enough to play.
   ...([
-    ['bein-1', 'BeIN SPORTS 1', 'ar/qa/bein/bein_sport_1_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['bein-2', 'BeIN SPORTS 2', 'ar/qa/bein/bein_sport_2_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['bein-3', 'BeIN SPORTS 3', 'ar/qa/bein/bein_sport_3_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['bein-4', 'BeIN SPORTS 4', 'ar/qa/bein/bein_sport_4_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['bein-5', 'BeIN SPORTS 5', 'ar/qa/bein/bein_sport_5_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['bein-6', 'BeIN SPORTS 6', 'ar/qa/bein/bein_sport_6_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['bein-7', 'BeIN SPORTS 7', 'ar/qa/bein/bein_sport_7_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['bein-8', 'BeIN SPORTS 8', 'ar/qa/bein/bein_sport_8_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['bein-9', 'BeIN SPORTS 9', 'ar/qa/bein/bein_sport_9_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['abu-dhabi-1', 'Abu Dhabi Sports 1 HD', 'ar/sa/admn/abu_dhabi_sports_1_hd/tracks-v1a1/mono.ts.m3u8'],
-    ['abu-dhabi-2', 'Abu Dhabi Sports 2 HD', 'ar/sa/admn/abu_dhabi_sports_2_hd/tracks-v1a1/mono.ts.m3u8'],
-    // The index.m3u8 masters point at fragmented-MP4 tracks that browsers
-    // reject while parsing, so these use the transport-stream playlist that
-    // plays natively.
-    ['thamanya-1', 'Thamanya 1', 'ar/sa/thamanya/thamanya_1hevc/tracks-v1a1/mono.ts.m3u8'],
-    ['thamanya-2', 'Thamanya 2', 'ar/sa/thamanya/thamanya_2hevc/tracks-v1a1/mono.ts.m3u8'],
-    ['thamanya-3', 'Thamanya 3', 'ar/sa/thamanya/thamanya_3hevc/tracks-v1a1/mono.ts.m3u8'],
-    ['alkass-1', 'Alkass 1', 'ar/qa/alkass/alkass_1/tracks-v1a1/mono.ts.m3u8'],
-    ['aso-sport', 'ASO Sport', 'ku/ku/unit/aso_sport/tracks-v1a1/mono.ts.m3u8'],
-    ['falcon-eye-1', 'Falcon Eye 1', 'ku/ku/unit/falcone_1/tracks-v1a1/mono.ts.m3u8'],
-    ['falcon-eye-2', 'Falcon Eye 2', 'ku/ku/unit/falcone_2/tracks-v1a1/mono.ts.m3u8'],
-  ] as const).map(([id, name, path]): TvChannel => ({
+    ['bein-1', 'BeIN SPORTS 1'],
+    ['bein-2', 'BeIN SPORTS 2'],
+    ['bein-3', 'BeIN SPORTS 3'],
+    ['bein-4', 'BeIN SPORTS 4'],
+    ['bein-5', 'BeIN SPORTS 5'],
+    ['bein-7', 'BeIN SPORTS 7'],
+    ['bein-8', 'BeIN SPORTS 8'],
+    ['bein-9', 'BeIN SPORTS 9'],
+    ['abu-dhabi-1', 'Abu Dhabi Sports 1 HD'],
+    ['abu-dhabi-2', 'Abu Dhabi Sports 2 HD'],
+    ['thamanya-1', 'Thamanya 1'],
+    ['thamanya-2', 'Thamanya 2'],
+    ['thamanya-3', 'Thamanya 3'],
+    ['alkass-1', 'Alkass 1'],
+    ['falcon-eye-1', 'Falcon Eye 1'],
+    ['falcon-eye-2', 'Falcon Eye 2'],
+  ] as const).map(([id, name]): TvChannel => ({
     id,
     name,
     group: 'Sports',
     logo: ALWAN_SPORT_LOGO,
-    url: BEIN_SOURCES[id]?.[0] ?? feed(path),
-    servers: [...(BEIN_SOURCES[id] ?? []), feed(path)],
+    url: SPORTS_SOURCES[id][0],
+    servers: [...SPORTS_SOURCES[id]],
     secure: true,
   })),
   // More sports channels, each checked to the first segment before it was
